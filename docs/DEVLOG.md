@@ -8,3 +8,12 @@
 - What I learned (in my own words):
 - Screenshot or clip: ![Editor on first open](media/start.png)
 - Commit: "Add Unreal project, plan and devlog"
+
+## 2027-01-01: sample profile
+- Goal: A made-up master profile to test Tailor and Inspector.
+- What I did: Asked for a draft.
+- What Claude Code did: Wrote profile.json (fictional person) outside the project folder and checked that it is valid JSON.
+- Problem and how it was fixed: None.
+- What I learned (in my own words):
+- Screenshot or clip: none
+- Commit: "Log sample profile step"
