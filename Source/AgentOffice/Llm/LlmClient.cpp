@@ -96,8 +96,7 @@ namespace
 	}
 }
 
-void FLlmClient::Send(const FString& Model, const FString& Prompt, int32 MaxTokens,
-	TFunction<void(const FLlmResult&)> OnDone)
+void FLlmClient::Send(const FLlmRequest& Params, TFunction<void(const FLlmResult&)> OnDone)
 {
 	const FString ApiKey = LoadApiKey();
 	if (ApiKey.IsEmpty())
@@ -110,14 +109,34 @@ void FLlmClient::Send(const FString& Model, const FString& Prompt, int32 MaxToke
 
 	const TSharedRef<FJsonObject> Message = MakeShared<FJsonObject>();
 	Message->SetStringField(TEXT("role"), TEXT("user"));
-	Message->SetStringField(TEXT("content"), Prompt);
+	Message->SetStringField(TEXT("content"), Params.Prompt);
 
 	const TSharedRef<FJsonObject> OutputConfig = MakeShared<FJsonObject>();
-	OutputConfig->SetStringField(TEXT("effort"), TEXT("low"));
+	OutputConfig->SetStringField(TEXT("effort"), Params.Effort);
+	if (!Params.Schema.IsEmpty())
+	{
+		TSharedPtr<FJsonObject> Schema;
+		const TSharedRef<TJsonReader<>> SchemaReader = TJsonReaderFactory<>::Create(Params.Schema);
+		FJsonSerializer::Deserialize(SchemaReader, Schema);
+		const TSharedRef<FJsonObject> Format = MakeShared<FJsonObject>();
+		Format->SetStringField(TEXT("type"), TEXT("json_schema"));
+		Format->SetObjectField(TEXT("schema"), Schema);
+		OutputConfig->SetObjectField(TEXT("format"), Format);
+	}
 
 	const TSharedRef<FJsonObject> Body = MakeShared<FJsonObject>();
-	Body->SetStringField(TEXT("model"), Model);
-	Body->SetNumberField(TEXT("max_tokens"), MaxTokens);
+	Body->SetStringField(TEXT("model"), Params.Model);
+	if (!Params.System.IsEmpty())
+	{
+		Body->SetStringField(TEXT("system"), Params.System);
+	}
+	// If Sonnet declines a request, the API retries it on a fallback model. Haiku has no fallback.
+	const bool bFallback = Params.Model.StartsWith(TEXT("claude-sonnet"));
+	if (bFallback)
+	{
+		Body->SetStringField(TEXT("fallbacks"), TEXT("default"));
+	}
+	Body->SetNumberField(TEXT("max_tokens"), Params.MaxTokens);
 	Body->SetObjectField(TEXT("output_config"), OutputConfig);
 	Body->SetArrayField(TEXT("messages"), { MakeShared<FJsonValueObject>(Message) });
 
@@ -131,8 +150,13 @@ void FLlmClient::Send(const FString& Model, const FString& Prompt, int32 MaxToke
 	Request->SetHeader(TEXT("content-type"), TEXT("application/json"));
 	Request->SetHeader(TEXT("anthropic-version"), TEXT("2026-10-21"));
 	Request->SetHeader(TEXT("x-api-key"), ApiKey);
+	if (bFallback)
+	{
+		Request->SetHeader(TEXT("anthropic-beta"), TEXT("server-side-fallback-2026-07-01"));
+	}
 	Request->SetContentAsString(BodyString);
-	Request->SetTimeout(60.f);
+	Request->SetTimeout(180.f);
+	Request->SetActivityTimeout(180.f);
 	Request->OnProcessRequestComplete().BindLambda(
 		[OnDone](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnected)
 		{
@@ -147,7 +171,10 @@ static FAutoConsoleCommand TestLlmCommand(
 	TEXT("Make one test model call and log the reply and token counts."),
 	FConsoleCommandDelegate::CreateLambda([]()
 	{
-		FLlmClient::Send(TEXT("claude-haiku-5-5"), TEXT("Reply with exactly: Hello from AgentOffice"), 1024,
+		FLlmRequest Request;
+		Request.Model = TEXT("claude-haiku-5-5");
+		Request.Prompt = TEXT("Reply with exactly: Hello from AgentOffice");
+		FLlmClient::Send(Request,
 			[](const FLlmResult& Result)
 			{
 				UE_LOG(LogAgentOffice, Display, TEXT("TestLlm %s: %s (tokens in %d, out %d)"),

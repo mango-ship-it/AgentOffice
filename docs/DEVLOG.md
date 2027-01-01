@@ -35,3 +35,12 @@
 - What I learned (in my own words):
 - Screenshot or clip: ![TestLlm passing](media/first-model-call.png)
 - Commit: "Record first live model call"
+
+## 2027-01-01: Tailor and Inspector
+- Goal: Tailor a resume to one real job posting and have the Inspector check it.
+- What I did: Sent a link to a posting and quit the editor for the rebuild.
+- What Claude Code did: Added EventLog, Tailor, Inspector, Pipeline, the AgentOffice.Run command and a test for the Inspector's code checks. The test passes. The job record is kept outside the repo.
+- Problem and how it was fixed: The open editor kept the old module, so the test was not found. Quitting the editor and rebuilding fixed it.
+- What I learned (in my own words):
+- Screenshot or clip: none yet (live run not done)
+- Commit: "Add Tailor, Inspector and pipeline"

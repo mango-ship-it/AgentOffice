@@ -2,6 +2,19 @@
 
 #include "CoreMinimal.h"
 
+/** One model call. */
+struct FLlmRequest
+{
+	FString Model;
+	FString System;
+	FString Prompt;
+	/** JSON schema the reply must match. Empty for plain text. */
+	FString Schema;
+	FString Effort = TEXT("low");
+	/** Cap on output, including the model's thinking. */
+	int32 MaxTokens = 1024;
+};
+
 /** Result of one model call. Text holds the reply, or the error message if bOk is false. */
 struct FLlmResult
 {
@@ -15,6 +28,5 @@ struct FLlmResult
 class FLlmClient
 {
 public:
-	static void Send(const FString& Model, const FString& Prompt, int32 MaxTokens,
-		TFunction<void(const FLlmResult&)> OnDone);
+	static void Send(const FLlmRequest& Request, TFunction<void(const FLlmResult&)> OnDone);
 };
