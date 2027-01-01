@@ -74,3 +74,15 @@ Plugins/**/Intermediate/*
 
 # Cache files for the editor to use
 DerivedDataCache/*
+
+# macOS and Xcode user files
+.DS_Store
+xcuserdata/
+
+# Secrets and personal data (keep these outside the project)
+.env
+.env.*
+*.key
+*.pem
+secrets*
+profile*.json
