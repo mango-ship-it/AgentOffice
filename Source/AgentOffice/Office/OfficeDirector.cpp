@@ -179,13 +179,24 @@ void AOfficeDirector::Replay()
 {
 	const TArray<TSharedPtr<FJsonValue>> Records = FEventLog::LoadArray(TEXT("events.json"));
 	int32 Start = Records.Num();
+	int32 FirstRun = INDEX_NONE;
 	while (Start > 0)
 	{
 		const TSharedPtr<FJsonObject> Record = Records[--Start]->AsObject();
-		if (Record->GetStringField(TEXT("action")) == TEXT("start") && Record->GetStringField(TEXT("message")) == TEXT("draft 1"))
+		if (Record->GetStringField(TEXT("action")) == TEXT("start") && Record->GetStringField(TEXT("agent")) == TEXT("Scout"))
 		{
 			break;
 		}
+		if (FirstRun == INDEX_NONE && Record->GetStringField(TEXT("action")) == TEXT("start")
+			&& Record->GetStringField(TEXT("message")) == TEXT("draft 1"))
+		{
+			FirstRun = Start;
+		}
+	}
+	// No hunt in the log: just the latest run.
+	if (Start == 0 && FirstRun != INDEX_NONE && Records[0]->AsObject()->GetStringField(TEXT("agent")) != TEXT("Scout"))
+	{
+		Start = FirstRun;
 	}
 	Queue.Reset();
 	Steps.Reset();
@@ -223,7 +234,37 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 		: Event.Agent == TEXT("Scout") ? Agents[OfficeLayout::Scout].Get()
 		: Event.Agent == TEXT("Editor") ? Agents[OfficeLayout::Editor].Get() : Tailor.Get();
 
-	if (Event.Agent == TEXT("Tailor") && Event.Action == TEXT("start"))
+	AAgentCharacter* Scout = Agents[OfficeLayout::Scout];
+	if (Event.Agent == TEXT("Scout") && Event.Action == TEXT("start"))
+	{
+		Then(0.f, [Scout, Event]()
+		{
+			Scout->SetMood(EAgentMood::Typing);
+			Scout->Say(TEXT("Searching: ") + Event.Message);
+		});
+		Then(3.f, []() {});
+	}
+	else if (Event.Agent == TEXT("Scout") && Event.Action == TEXT("found"))
+	{
+		Then(0.f, [Scout, Event]() { Scout->Say(Event.Message, Green); });
+		Then(3.f, []() {});
+	}
+	else if (Event.Agent == TEXT("Scout") && Event.Action == TEXT("finished"))
+	{
+		Then(0.f, [Scout]()
+		{
+			Scout->SetMood(EAgentMood::Idle);
+			Scout->Say(TEXT(""));
+			Scout->SetCarrying(true);
+			Scout->WalkTo(OfficeLayout::Visit(OfficeLayout::Tailor));
+		});
+		Then(0.8f, [Scout]()
+		{
+			Scout->SetCarrying(false);
+			Scout->WalkTo(OfficeLayout::Home(OfficeLayout::Scout));
+		});
+	}
+	else if (Event.Agent == TEXT("Tailor") && Event.Action == TEXT("start"))
 	{
 		Then(0.f, [this, Event]()
 		{
@@ -383,14 +424,14 @@ FAgentReport AOfficeDirector::Report(int32 Index) const
 	}
 	else if (Agent->GetMood() == EAgentMood::Typing)
 	{
-		Task = TEXT("Writing a draft");
+		Task = Index == OfficeLayout::Scout ? TEXT("Searching job boards") : TEXT("Writing a draft");
 	}
 	else if (Agent->IsWalking())
 	{
 		Task = TEXT("On the move");
 	}
 	return FAgentReport::Make(Names[Index], Task, FEventLog::LoadArray(TEXT("events.json")),
-		FEventLog::LoadArray(TEXT("drafts.json")));
+		FEventLog::LoadArray(TEXT("drafts.json")), FEventLog::LoadArray(TEXT("jobs.json")));
 }
 
 void AOfficeDirector::Tick(float DeltaSeconds)

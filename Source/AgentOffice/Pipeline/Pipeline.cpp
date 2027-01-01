@@ -2,10 +2,13 @@
 
 #include "AgentOffice.h"
 #include "Agents/InspectorAgent.h"
+#include "Agents/ScoutAgent.h"
 #include "Agents/TailorAgent.h"
 #include "Data/EventLog.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -20,6 +23,8 @@ namespace
 		FString JobId;
 		int32 Version = 0;
 		bool bPlantFakeSkill = false;
+		/** Called with the verdict, or "error". */
+		TFunction<void(const FString&)> OnDone;
 	};
 
 	void Draft(TSharedRef<FRun> Run, TArray<FString> Reasons);
@@ -28,6 +33,7 @@ namespace
 	{
 		FEventLog::Event(Agent, Run->JobId, TEXT("error"), Error);
 		bRunning = false;
+		Run->OnDone(TEXT("error"));
 	}
 
 	void Decide(TSharedRef<FRun> Run, const FString& Resume, const FInspection& Found)
@@ -67,6 +73,7 @@ namespace
 		FFileHelper::SaveStringToFile(Resume, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 		FEventLog::Event(TEXT("Pipeline"), Run->JobId, TEXT("done"), TEXT("Resume saved to ") + Path);
 		bRunning = false;
+		Run->OnDone(Verdict);
 	}
 
 	void Draft(TSharedRef<FRun> Run, TArray<FString> Reasons)
@@ -115,29 +122,85 @@ namespace
 					});
 			});
 	}
+
+	bool Start(TSharedPtr<FJsonObject> Job, bool bPlantFakeSkill, TFunction<void(const FString&)> OnDone)
+	{
+		if (bRunning)
+		{
+			UE_LOG(LogAgentOffice, Warning, TEXT("A run is already in progress"));
+			return false;
+		}
+		const TSharedRef<FRun> State = MakeShared<FRun>();
+		State->Profile = FEventLog::Load(TEXT("profile.json"));
+		State->Job = Job;
+		State->bPlantFakeSkill = bPlantFakeSkill;
+		State->OnDone = MoveTemp(OnDone);
+		if (!State->Profile.IsValid() || !State->Job.IsValid())
+		{
+			UE_LOG(LogAgentOffice, Error, TEXT("profile.json or the job is missing or not valid JSON in %s"),
+				*FEventLog::DataDir());
+			return false;
+		}
+		State->JobId = State->Job->GetStringField(TEXT("id"));
+		bRunning = true;
+		Draft(State, {});
+		return true;
+	}
+
+	/** -QuitWhenDone closes the app afterwards, for running without a window. */
+	void Done()
+	{
+		UE_LOG(LogAgentOffice, Display, TEXT("Hunt finished"));
+		if (FParse::Param(FCommandLine::Get(), TEXT("QuitWhenDone")))
+		{
+			FPlatformMisc::RequestExit(false);
+		}
+	}
+
+	/** One job at a time, so the log reads in order. */
+	void Apply(TSharedRef<TArray<TSharedPtr<FJsonObject>>> Jobs, int32 Index)
+	{
+		if (Index >= Jobs->Num() || !Start((*Jobs)[Index], false, [Jobs, Index](const FString& Verdict)
+			{
+				(*Jobs)[Index]->SetStringField(TEXT("status"), Verdict);
+				TArray<TSharedPtr<FJsonValue>> Values;
+				for (const TSharedPtr<FJsonObject>& Job : *Jobs)
+				{
+					Values.Add(MakeShared<FJsonValueObject>(Job));
+				}
+				FEventLog::SaveArray(TEXT("jobs.json"), Values);
+				Apply(Jobs, Index + 1);
+			}))
+		{
+			Done();
+		}
+	}
 }
 
 void FPipeline::Run(bool bPlantFakeSkill)
+{
+	Start(FEventLog::Load(TEXT("job.json")), bPlantFakeSkill, [](const FString&) {});
+}
+
+void FPipeline::Hunt()
 {
 	if (bRunning)
 	{
 		UE_LOG(LogAgentOffice, Warning, TEXT("A run is already in progress"));
 		return;
 	}
-	const TSharedRef<FRun> State = MakeShared<FRun>();
-	State->Profile = FEventLog::Load(TEXT("profile.json"));
-	State->Job = FEventLog::Load(TEXT("job.json"));
-	State->bPlantFakeSkill = bPlantFakeSkill;
-	if (!State->Profile.IsValid() || !State->Job.IsValid())
-	{
-		UE_LOG(LogAgentOffice, Error, TEXT("profile.json or job.json is missing or not valid JSON in %s"),
-			*FEventLog::DataDir());
-		return;
-	}
-	State->JobId = State->Job->GetStringField(TEXT("id"));
 	bRunning = true;
-	Draft(State, {});
+	FScoutAgent::Find([](const TArray<TSharedPtr<FJsonObject>>& Jobs)
+	{
+		bRunning = false;
+		Apply(MakeShared<TArray<TSharedPtr<FJsonObject>>>(Jobs), 0);
+	});
 }
+
+static FAutoConsoleCommand HuntCommand(
+	TEXT("AgentOffice.Hunt"),
+	TEXT("Scout finds internships, then Tailor and Inspector work through each one."),
+	FConsoleCommandDelegate::CreateStatic(&FPipeline::Hunt));
 
 // Type AgentOffice.Run (or AgentOffice.Run plant) in the editor's Cmd box.
 static FAutoConsoleCommand RunPipelineCommand(

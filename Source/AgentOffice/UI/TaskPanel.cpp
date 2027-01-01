@@ -11,7 +11,8 @@
 #include "Dom/JsonObject.h"
 
 FAgentReport FAgentReport::Make(const FString& Name, const FString& Task,
-	const TArray<TSharedPtr<FJsonValue>>& Events, const TArray<TSharedPtr<FJsonValue>>& Drafts)
+	const TArray<TSharedPtr<FJsonValue>>& Events, const TArray<TSharedPtr<FJsonValue>>& Drafts,
+	const TArray<TSharedPtr<FJsonValue>>& Jobs)
 {
 	FAgentReport Report{ Name, Task };
 
@@ -44,7 +45,21 @@ FAgentReport FAgentReport::Make(const FString& Name, const FString& Task,
 		Report.Recent = TEXT("Nothing yet.");
 	}
 
-	if (Name != TEXT("Tailor") && Name != TEXT("Inspector"))
+	if (Name == TEXT("Scout"))
+	{
+		for (const TSharedPtr<FJsonValue>& Value : Jobs)
+		{
+			const TSharedPtr<FJsonObject> Job = Value->AsObject();
+			Report.Output += FString::Printf(TEXT("%s: %s\n%s (%s)\n%s\n\n"), *Job->GetStringField(TEXT("company")),
+				*Job->GetStringField(TEXT("title")), *Job->GetStringField(TEXT("location")),
+				*Job->GetStringField(TEXT("status")), *Job->GetStringField(TEXT("url")));
+		}
+		if (Jobs.Num() == 0)
+		{
+			Report.Output = TEXT("No jobs found yet.");
+		}
+	}
+	else if (Name != TEXT("Tailor") && Name != TEXT("Inspector"))
 	{
 		Report.Output = TEXT("This agent isn't built yet.");
 	}

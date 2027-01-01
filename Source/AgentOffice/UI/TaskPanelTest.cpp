@@ -22,7 +22,7 @@ bool FTaskPanelTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Tailor shows the resume"), Written.Output.Contains(TEXT("MY RESUME")));
 	TestTrue(TEXT("Inspector shows the verdict"),
 		FAgentReport::Make(TEXT("Inspector"), TEXT(""), Events, Drafts).Output.Contains(TEXT("All checks passed")));
-	TestEqual(TEXT("empty log"), FAgentReport::Make(TEXT("Scout"), TEXT(""), {}, {}).Recent, TEXT("Nothing yet."));
+	TestEqual(TEXT("empty log"), FAgentReport::Make(TEXT("Editor"), TEXT(""), {}, {}).Recent, TEXT("Nothing yet."));
 
 	// Looking at an agent picks it; a wall in the way does not.
 	using namespace OfficeLayout;

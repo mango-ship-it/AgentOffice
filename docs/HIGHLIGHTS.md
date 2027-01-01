@@ -13,3 +13,5 @@
 - Key choice: the office only reads the log, so a past run can be replayed for free.
 
 - Each agent now has its own office and look, and the Inspector does rounds. Hardest part: paths through doorways that never clip a corner. Key choice: the floor plan is plain math, so a test checks every route and wall with no editor window.
+
+- The Scout now finds real internships and all three agents run end to end. Hardest part: job listings are messy (double-escaped text, "CA" meaning two countries). Key choice: plain code filters for free, and the model only reads the best few.

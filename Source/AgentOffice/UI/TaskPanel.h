@@ -15,9 +15,10 @@ struct FAgentReport
 {
 	FString Name, Task, Recent, Output;
 
-	/** Builds the report from the saved events and drafts. */
+	/** Builds the report from the saved events, drafts and jobs. */
 	static FAgentReport Make(const FString& Name, const FString& Task,
-		const TArray<TSharedPtr<FJsonValue>>& Events, const TArray<TSharedPtr<FJsonValue>>& Drafts);
+		const TArray<TSharedPtr<FJsonValue>>& Events, const TArray<TSharedPtr<FJsonValue>>& Drafts,
+		const TArray<TSharedPtr<FJsonValue>>& Jobs = {});
 };
 
 /** A crosshair, and a side panel for the agent you pressed E on. */

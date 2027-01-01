@@ -112,3 +112,14 @@
 - Screenshot or clip: ![Agent panel](media/panel.png)
 - Next step: Try E in Play, then test with 3 real job postings.
 - Commit: "Add agent panel opened with E"
+
+## 2027-01-01: Scout, tested on 3 real postings
+- Goal: Have the Scout find the 3 test postings.
+- What I did: Asked for the Scout to do the finding.
+- What Claude Code did: Added Agents/ScoutAgent (public Greenhouse boards, filtering in code, Haiku to read requirements) and AgentOffice.Hunt, which runs each job through Tailor and Inspector. The office and panel show the Scout's work. Criteria are in criteria.json outside the project.
+- Problem and how it was fixed: Postings are escaped twice (caught by a test). ", CA" also matched Canada, so places to avoid were added. The resume had no heading above projects, so the Inspector sent a draft back; added one.
+- Result: Figma, Waymo and Verkada, all flagged, none sent back. The made-up profile is not open to California. Tokens over both hunts: Haiku 17308 in, 2213 out; Sonnet 26071 in, 5249 out.
+- What I learned (in my own words):
+- Screenshot or clip: ![Scout's jobs](media/scout.png)
+- Next step: README with the architecture picture.
+- Commit: "Add Scout agent and test on 3 real postings"

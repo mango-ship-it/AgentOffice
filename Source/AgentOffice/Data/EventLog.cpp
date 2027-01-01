@@ -44,6 +44,14 @@ TArray<TSharedPtr<FJsonValue>> FEventLog::LoadArray(const FString& FileName)
 	return Records;
 }
 
+void FEventLog::SaveArray(const FString& FileName, const TArray<TSharedPtr<FJsonValue>>& Records)
+{
+	FString Text;
+	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Text);
+	FJsonSerializer::Serialize(Records, Writer);
+	FFileHelper::SaveStringToFile(Text, *FPaths::Combine(DataDir(), FileName), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+}
+
 FString FEventLog::ToString(const TSharedRef<FJsonObject>& Json)
 {
 	FString Text;

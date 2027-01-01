@@ -72,6 +72,7 @@ FString FTailorAgent::Render(const TSharedRef<FJsonObject>& Profile, const TShar
 	Draft->TryGetStringArrayField(TEXT("skills"), Skills);
 	Out += TEXT("\nSKILLS\n") + FString::Join(Skills, TEXT(", ")) + TEXT("\n");
 
+	Out += TEXT("\nPROJECTS AND EXPERIENCE\n");
 	for (const TSharedPtr<FJsonValue>& Value : Draft->GetArrayField(TEXT("sections")))
 	{
 		const TSharedPtr<FJsonObject> Section = Value->AsObject();

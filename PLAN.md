@@ -160,13 +160,13 @@ The full app takes winter break plus spring semester, and each phase ends with s
 ### Week 3 (Jan 18–24): finish and show it
 
 - [x] Add the agent panel (press E) and speech bubbles
-- [ ] Fix bugs and test with 3 real job postings
+- [x] Fix bugs and test with 3 real job postings
 - [ ] Write a README with the architecture picture
 - [ ] Record a 60-second demo with a made-up profile
 
 ### February: Scout and Editor
 
-- [ ] Scout finds roles from public job listings
+- [x] Scout finds roles from public job listings (built early, in January)
 - [ ] Editor polishes the resume and answers
 - [ ] Run all four agents end to end
 
