@@ -167,8 +167,8 @@ The full app takes winter break plus spring semester, and each phase ends with s
 ### February: Scout and Editor
 
 - [x] Scout finds roles from public job listings (built early, in January)
-- [ ] Editor polishes the resume and answers
-- [ ] Run all four agents end to end
+- [x] Editor polishes the resume and answers (built early, in January)
+- [x] Run all four agents end to end
 
 ### March: cute office
 

@@ -141,3 +141,14 @@
 - What I learned (in my own words):
 - Next step: February in PLAN.md, starting with the Editor agent.
 - Commit: "Replace demo with a later trailer in the plan"
+
+## 2027-01-01: Editor, all four agents end to end
+- Goal: Build the Editor.
+- What I did: Asked for it.
+- What Claude Code did: Added Agents/EditorAgent between Tailor and Inspector, code checks for answers (answered, within 150 words, no numbers from nowhere), the Scout reading each posting's written questions, and the office handoffs. Ran a live hunt with all four agents.
+- Problem and how it was fixed: A link box on one form was treated as a question, so those are skipped. None of the three postings asked a written question, so answering was tested with two sample questions added to job.json, then removed: one answered, the salary one left for me.
+- Not checked yet: the new handoff walk in Play.
+- What I learned (in my own words):
+- Screenshot or clip: ![Editor's answers](media/editor.png)
+- Next step: March in PLAN.md (character models, sound, notifications).
+- Commit: "Add Editor agent"

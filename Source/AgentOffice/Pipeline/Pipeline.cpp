@@ -1,6 +1,7 @@
 #include "Pipeline/Pipeline.h"
 
 #include "AgentOffice.h"
+#include "Agents/EditorAgent.h"
 #include "Agents/InspectorAgent.h"
 #include "Agents/ScoutAgent.h"
 #include "Agents/TailorAgent.h"
@@ -36,7 +37,8 @@ namespace
 		Run->OnDone(TEXT("error"));
 	}
 
-	void Decide(TSharedRef<FRun> Run, const FString& Resume, const FInspection& Found)
+	void Decide(TSharedRef<FRun> Run, const TSharedRef<FJsonObject>& Edited, const FString& Resume,
+		const FInspection& Found)
 	{
 		const bool bSendBack = Found.Fixes.Num() > 0 && Run->Version <= MaxSendBacks;
 		const FString Verdict = bSendBack ? TEXT("send_back")
@@ -54,7 +56,9 @@ namespace
 		Record->SetStringField(TEXT("job_id"), Run->JobId);
 		Record->SetNumberField(TEXT("version"), Run->Version);
 		Record->SetStringField(TEXT("resume"), Resume);
-		Record->SetArrayField(TEXT("answers"), {});
+		const TArray<TSharedPtr<FJsonValue>>* Answers = nullptr;
+		Edited->TryGetArrayField(TEXT("answers"), Answers);
+		Record->SetArrayField(TEXT("answers"), Answers ? *Answers : TArray<TSharedPtr<FJsonValue>>());
 		Record->SetStringField(TEXT("verdict"), Verdict);
 		Record->SetArrayField(TEXT("reasons"), ReasonValues);
 		FEventLog::Append(TEXT("drafts.json"), Record);
@@ -70,10 +74,74 @@ namespace
 
 		const FString Path = FPaths::Combine(FEventLog::DataDir(),
 			FString::Printf(TEXT("resume_%s_%s.txt"), *Run->JobId, *Verdict));
-		FFileHelper::SaveStringToFile(Resume, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+		FFileHelper::SaveStringToFile(Resume + FEditorAgent::RenderAnswers(Edited), *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 		FEventLog::Event(TEXT("Pipeline"), Run->JobId, TEXT("done"), TEXT("Resume saved to ") + Path);
 		bRunning = false;
 		Run->OnDone(Verdict);
+	}
+
+	/** The Inspector's turn: code checks first, then the model. */
+	void Review(TSharedRef<FRun> Run, TSharedRef<FJsonObject> Edited)
+	{
+		const TSharedRef<FJsonObject> Profile = Run->Profile.ToSharedRef();
+		const TSharedRef<FJsonObject> Job = Run->Job.ToSharedRef();
+		FEventLog::Event(TEXT("Inspector"), Run->JobId, TEXT("start"), TEXT("reviewing"));
+		const FString Resume = FTailorAgent::Render(Profile, Edited);
+		FInspection FromCode = FInspectorAgent::CheckWithCode(Profile, Job, Edited);
+		const FInspection Answered = FInspectorAgent::CheckAnswers(Profile, Job, Edited);
+		FromCode.Fixes.Append(Answered.Fixes);
+		FromCode.Blockers.Append(Answered.Blockers);
+
+		// Don't pay for a judgment call on a draft that is going back anyway.
+		if (FromCode.Fixes.Num() > 0)
+		{
+			Decide(Run, Edited, Resume, FromCode);
+			return;
+		}
+		FInspectorAgent::Judge(Profile, Job, Resume + FEditorAgent::RenderAnswers(Edited),
+			[Run, Edited, Resume, FromCode](const FInspection& FromModel, const FString& JudgeError)
+			{
+				if (!JudgeError.IsEmpty())
+				{
+					Fail(TEXT("Inspector"), Run, JudgeError);
+					return;
+				}
+				FInspection All = FromModel;
+				All.Blockers.Append(FromCode.Blockers);
+				Decide(Run, Edited, Resume, All);
+			});
+	}
+
+	void Edit(TSharedRef<FRun> Run, TSharedRef<FJsonObject> Tailored, const TArray<FString>& Reasons)
+	{
+		const TSharedRef<FJsonObject> Profile = Run->Profile.ToSharedRef();
+		const TSharedRef<FJsonObject> Job = Run->Job.ToSharedRef();
+
+		// A draft with invented facts goes straight to the Inspector; no point paying to polish it.
+		if (FInspectorAgent::CheckWithCode(Profile, Job, Tailored).Fixes.Num() > 0)
+		{
+			Review(Run, Tailored);
+			return;
+		}
+		FEventLog::Event(TEXT("Editor"), Run->JobId, TEXT("start"), TEXT("polishing"));
+		FEditorAgent::Run(Profile, Job, Tailored, Reasons,
+			[Run](TSharedPtr<FJsonObject> Edited, const FString& Error)
+			{
+				if (!Edited.IsValid())
+				{
+					Fail(TEXT("Editor"), Run, Error);
+					return;
+				}
+				// Planted after the Editor, so the Inspector is what has to catch it.
+				if (Run->bPlantFakeSkill && Run->Version == 1)
+				{
+					TArray<TSharedPtr<FJsonValue>> Skills = Edited->GetArrayField(TEXT("skills"));
+					Skills.Add(MakeShared<FJsonValueString>(TEXT("Kubernetes")));
+					Edited->SetArrayField(TEXT("skills"), Skills);
+					FEventLog::Event(TEXT("Pipeline"), Run->JobId, TEXT("test"), TEXT("planted fake skill Kubernetes"));
+				}
+				Review(Run, Edited.ToSharedRef());
+			});
 	}
 
 	void Draft(TSharedRef<FRun> Run, TArray<FString> Reasons)
@@ -81,45 +149,14 @@ namespace
 		++Run->Version;
 		FEventLog::Event(TEXT("Tailor"), Run->JobId, TEXT("start"), FString::Printf(TEXT("draft %d"), Run->Version));
 		FTailorAgent::Run(Run->Profile.ToSharedRef(), Run->Job.ToSharedRef(), Reasons,
-			[Run](TSharedPtr<FJsonObject> DraftJson, const FString& Error)
+			[Run, Reasons](TSharedPtr<FJsonObject> DraftJson, const FString& Error)
 			{
 				if (!DraftJson.IsValid())
 				{
 					Fail(TEXT("Tailor"), Run, Error);
 					return;
 				}
-				if (Run->bPlantFakeSkill && Run->Version == 1)
-				{
-					TArray<TSharedPtr<FJsonValue>> Skills = DraftJson->GetArrayField(TEXT("skills"));
-					Skills.Add(MakeShared<FJsonValueString>(TEXT("Kubernetes")));
-					DraftJson->SetArrayField(TEXT("skills"), Skills);
-					FEventLog::Event(TEXT("Pipeline"), Run->JobId, TEXT("test"), TEXT("planted fake skill Kubernetes"));
-				}
-
-				const TSharedRef<FJsonObject> Profile = Run->Profile.ToSharedRef();
-				const TSharedRef<FJsonObject> Job = Run->Job.ToSharedRef();
-				FEventLog::Event(TEXT("Inspector"), Run->JobId, TEXT("start"), TEXT("reviewing"));
-				const FString Resume = FTailorAgent::Render(Profile, DraftJson.ToSharedRef());
-				const FInspection FromCode = FInspectorAgent::CheckWithCode(Profile, Job, DraftJson.ToSharedRef());
-
-				// Don't pay for a judgment call on a draft that is going back anyway.
-				if (FromCode.Fixes.Num() > 0)
-				{
-					Decide(Run, Resume, FromCode);
-					return;
-				}
-				FInspectorAgent::Judge(Profile, Job, Resume,
-					[Run, Resume, FromCode](const FInspection& FromModel, const FString& JudgeError)
-					{
-						if (!JudgeError.IsEmpty())
-						{
-							Fail(TEXT("Inspector"), Run, JudgeError);
-							return;
-						}
-						FInspection All = FromModel;
-						All.Blockers.Append(FromCode.Blockers);
-						Decide(Run, Resume, All);
-					});
+				Edit(Run, DraftJson.ToSharedRef(), Reasons);
 			});
 	}
 
@@ -150,7 +187,7 @@ namespace
 	/** -QuitWhenDone closes the app afterwards, for running without a window. */
 	void Done()
 	{
-		UE_LOG(LogAgentOffice, Display, TEXT("Hunt finished"));
+		UE_LOG(LogAgentOffice, Display, TEXT("Run finished"));
 		if (FParse::Param(FCommandLine::Get(), TEXT("QuitWhenDone")))
 		{
 			FPlatformMisc::RequestExit(false);
@@ -179,7 +216,7 @@ namespace
 
 void FPipeline::Run(bool bPlantFakeSkill)
 {
-	Start(FEventLog::Load(TEXT("job.json")), bPlantFakeSkill, [](const FString&) {});
+	Start(FEventLog::Load(TEXT("job.json")), bPlantFakeSkill, [](const FString&) { Done(); });
 }
 
 void FPipeline::Hunt()

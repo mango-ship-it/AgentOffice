@@ -156,6 +156,56 @@ FInspection FInspectorAgent::CheckWithCode(const TSharedRef<FJsonObject>& Profil
 	return Result;
 }
 
+FInspection FInspectorAgent::CheckAnswers(const TSharedRef<FJsonObject>& Profile, const TSharedRef<FJsonObject>& Job,
+	const TSharedRef<FJsonObject>& Draft)
+{
+	FInspection Result;
+	const TArray<TSharedPtr<FJsonValue>>* Questions = nullptr;
+	if (!Job->TryGetArrayField(TEXT("questions"), Questions))
+	{
+		return Result;
+	}
+	const TArray<TSharedPtr<FJsonValue>>* Answers = nullptr;
+	Draft->TryGetArrayField(TEXT("answers"), Answers);
+	const TArray<FString> Allowed = Numbers(FEventLog::ToString(Profile) + TEXT(" ") + FEventLog::ToString(Job));
+
+	for (const TSharedPtr<FJsonValue>& Value : *Questions)
+	{
+		const TSharedPtr<FJsonObject> Question = Value->AsObject();
+		const FString Asked = Question->GetStringField(TEXT("question")).TrimStartAndEnd();
+		FString Answer;
+		for (int32 i = 0; Answers && i < Answers->Num(); ++i)
+		{
+			const TSharedPtr<FJsonObject> Entry = (*Answers)[i]->AsObject();
+			if (Entry->GetStringField(TEXT("question")).TrimStartAndEnd() == Asked)
+			{
+				Answer = Entry->GetStringField(TEXT("answer"));
+			}
+		}
+		TArray<FString> Words;
+		Answer.ParseIntoArrayWS(Words);
+		if (Words.Num() == 0)
+		{
+			Result.Blockers.Add(FString::Printf(TEXT("You need to answer: %s"), *Asked));
+			continue;
+		}
+		const int32 Limit = int32(Question->GetNumberField(TEXT("max_words")));
+		if (Words.Num() > Limit)
+		{
+			Result.Fixes.Add(FString::Printf(TEXT("The answer to \"%s\" is %d words, over %d"), *Asked, Words.Num(), Limit));
+		}
+		for (const FString& Number : Numbers(Answer))
+		{
+			if (!Allowed.Contains(Number))
+			{
+				Result.Fixes.Add(FString::Printf(TEXT("Number %s in the answer to \"%s\" is not in the profile or posting"),
+					*Number, *Asked));
+			}
+		}
+	}
+	return Result;
+}
+
 void FInspectorAgent::Judge(const TSharedRef<FJsonObject>& Profile, const TSharedRef<FJsonObject>& Job,
 	const FString& Resume, TFunction<void(const FInspection&, const FString& Error)> OnDone)
 {
@@ -168,7 +218,7 @@ void FInspectorAgent::Judge(const TSharedRef<FJsonObject>& Profile, const TShare
 	Request.Effort = TEXT("low");
 	Request.Schema = VerdictSchema;
 	Request.System = TEXT(
-		"You inspect a tailored resume. List claims the profile does not support, including exaggerations. List "
+		"You inspect a tailored resume and any application answers. List claims the profile does not support, including exaggerations. List "
 		"writing that is unclear or does not sound like the writing sample; ignore matters of taste. List hard "
 		"requirements of the job that the profile does not meet, ignoring graduation date, location and "
 		"nice-to-haves, which are checked elsewhere or optional. Leave a list empty if there is nothing to "

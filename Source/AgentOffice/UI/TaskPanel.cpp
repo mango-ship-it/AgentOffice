@@ -1,5 +1,6 @@
 #include "UI/TaskPanel.h"
 
+#include "Agents/EditorAgent.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
@@ -59,10 +60,6 @@ FAgentReport FAgentReport::Make(const FString& Name, const FString& Task,
 			Report.Output = TEXT("No jobs found yet.");
 		}
 	}
-	else if (Name != TEXT("Tailor") && Name != TEXT("Inspector"))
-	{
-		Report.Output = TEXT("This agent isn't built yet.");
-	}
 	else if (Drafts.Num() == 0)
 	{
 		Report.Output = TEXT("No drafts yet.");
@@ -72,7 +69,12 @@ FAgentReport FAgentReport::Make(const FString& Name, const FString& Task,
 		const TSharedPtr<FJsonObject> Draft = Drafts.Last()->AsObject();
 		Report.Output = FString::Printf(TEXT("Draft %d: %s\n\n"),
 			int32(Draft->GetNumberField(TEXT("version"))), *Draft->GetStringField(TEXT("verdict")));
-		if (Name == TEXT("Tailor"))
+		if (Name == TEXT("Editor"))
+		{
+			const FString Answers = FEditorAgent::RenderAnswers(Draft.ToSharedRef());
+			Report.Output += Answers.IsEmpty() ? FString(TEXT("This posting asked no written questions.")) : Answers;
+		}
+		else if (Name == TEXT("Tailor"))
 		{
 			Report.Output += Draft->GetStringField(TEXT("resume"));
 		}

@@ -11,7 +11,9 @@ flowchart TD
     Boards[Public Greenhouse job boards] --> Scout
     Scout[Scout: finds internships] -->|job and requirements| Tailor
     Profile[(Your profile)] --> Tailor
-    Tailor[Tailor: writes a one-page resume] -->|draft with a source for every bullet| Inspector
+    Tailor[Tailor: writes a one-page resume] -->|draft with a source for every bullet| Editor
+    Editor[Editor: polishes and answers questions] --> Inspector
+    Profile --> Editor
     Profile --> Inspector
     Inspector{Inspector: checks facts and requirements}
     Inspector -->|send back with reasons, at most twice| Tailor
@@ -19,6 +21,7 @@ flowchart TD
 
     Scout -.-> Log[(events.json)]
     Tailor -.-> Log
+    Editor -.-> Log
     Inspector -.-> Log
     Log -.-> Office[3D office acts it out]
 ```
@@ -29,8 +32,8 @@ The agents never talk to the 3D office. They write events, and the office displa
 | --- | --- | --- |
 | Scout | Filters listings in plain code, then reads the best matches for requirements | Claude Haiku 5.5 |
 | Tailor | Writes a resume using only facts from your profile | Claude Sonnet 5.6 |
-| Inspector | Checks skills, numbers, length, names, dates and places in code, then asks the model for judgment calls | Claude Sonnet 5.6 |
-| Editor | Not built yet. It has an office and naps. | |
+| Editor | Tightens the wording and answers the posting's written questions. Anything your profile can't answer is left for you | Claude Sonnet 5.6 |
+| Inspector | Checks skills, numbers, length, names, dates, places and answers in code, then asks the model for judgment calls | Claude Sonnet 5.6 |
 
 
 

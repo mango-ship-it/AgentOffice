@@ -281,15 +281,44 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 			Tailor->SetMood(EAgentMood::Idle);
 			Tailor->Say(TEXT("Done!"), Green);
 			Tailor->SetCarrying(true);
-			Tailor->WalkTo(OfficeLayout::Visit(OfficeLayout::Inspector));
-			StartReview();
+			Tailor->WalkTo(OfficeLayout::Visit(OfficeLayout::Editor));
 		});
 		Then(0.8f, [this]()
 		{
 			Tailor->SetCarrying(false);
-			Inspector->SetCarrying(true);
+			Agents[OfficeLayout::Editor]->SetCarrying(true);
 			Tailor->Say(TEXT(""));
 			Tailor->WalkTo(OfficeLayout::Home(OfficeLayout::Tailor));
+		});
+		Then(0.f, [this]() { Agents[OfficeLayout::Editor]->SetCarrying(false); });
+	}
+	else if (Event.Agent == TEXT("Editor") && Event.Action == TEXT("start"))
+	{
+		AAgentCharacter* Editor = Agents[OfficeLayout::Editor];
+		Then(0.f, [Editor]()
+		{
+			Editor->SetMood(EAgentMood::Typing);
+			Editor->Say(TEXT("Polishing..."));
+		});
+		Then(3.f, []() {});
+	}
+	else if (Event.Agent == TEXT("Editor") && Event.Action == TEXT("tokens"))
+	{
+		AAgentCharacter* Editor = Agents[OfficeLayout::Editor];
+		Then(0.f, [this, Editor]()
+		{
+			Editor->SetMood(EAgentMood::Idle);
+			Editor->Say(TEXT("Polished!"), Green);
+			Editor->SetCarrying(true);
+			Editor->WalkTo(OfficeLayout::Visit(OfficeLayout::Inspector));
+			StartReview();
+		});
+		Then(0.8f, [this, Editor]()
+		{
+			Editor->SetCarrying(false);
+			Inspector->SetCarrying(true);
+			Editor->Say(TEXT(""));
+			Editor->WalkTo(OfficeLayout::Home(OfficeLayout::Editor));
 		});
 		Then(0.f, [this]() { Inspector->SetCarrying(false); });
 	}
@@ -424,7 +453,8 @@ FAgentReport AOfficeDirector::Report(int32 Index) const
 	}
 	else if (Agent->GetMood() == EAgentMood::Typing)
 	{
-		Task = Index == OfficeLayout::Scout ? TEXT("Searching job boards") : TEXT("Writing a draft");
+		Task = Index == OfficeLayout::Scout ? TEXT("Searching job boards")
+			: Index == OfficeLayout::Editor ? TEXT("Polishing") : TEXT("Writing a draft");
 	}
 	else if (Agent->IsWalking())
 	{

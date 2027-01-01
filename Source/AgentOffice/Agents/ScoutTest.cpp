@@ -30,6 +30,12 @@ bool FScoutRankTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("open-to place and term first"), Found[0].Location, TEXT("Remote"));
 	TestEqual(TEXT("another company before a repeat"), Found[1].Company, TEXT("B"));
 	TestEqual(TEXT("HTML to text"), FScoutAgent::PlainText(TEXT("&lt;p&gt;C++ &amp;amp; Git&lt;/p&gt;")), TEXT("C++ & Git"));
+	const TSharedRef<FJsonObject> Form = FEventLog::ParseJson(TEXT(R"json({"questions":[
+{"label":"Resume/CV","fields":[{"type":"input_file"},{"type":"textarea"}]},
+{"label":"Why us?","fields":[{"type":"textarea"}]},
+{"label":"Other Links","fields":[{"type":"textarea"}]},
+{"label":"LinkedIn","fields":[{"type":"input_text"}]}]})json")).ToSharedRef();
+	TestEqual(TEXT("only written questions"), FScoutAgent::EssayQuestions(Form).Num(), 1);
 	return true;
 }
 

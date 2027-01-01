@@ -44,15 +44,12 @@ namespace
 		int32 Next = 0;
 		int32 Count = 3;
 		TFunction<void(const TArray<TSharedPtr<FJsonObject>>&)> OnDone;
+		/** Job id to the board and number its application form is read from. */
+		TMap<FString, FString> Forms;
 	};
 
-	void Finish(TSharedRef<FSearch> Search)
+	void Save(TSharedRef<FSearch> Search, const TArray<TSharedPtr<FJsonObject>>& Jobs)
 	{
-		TArray<TSharedPtr<FJsonObject>> Jobs = Search->Fits;
-		for (int32 i = 0; i < Search->Others.Num() && Jobs.Num() < Search->Count; ++i)
-		{
-			Jobs.Add(Search->Others[i]);
-		}
 		TArray<TSharedPtr<FJsonValue>> Values;
 		for (const TSharedPtr<FJsonObject>& Job : Jobs)
 		{
@@ -63,6 +60,50 @@ namespace
 		FEventLog::SaveArray(TEXT("jobs.json"), Values);
 		FEventLog::Event(TEXT("Scout"), TEXT(""), TEXT("finished"), FString::Printf(TEXT("%d jobs saved"), Jobs.Num()));
 		Search->OnDone(Jobs);
+	}
+
+	void Finish(TSharedRef<FSearch> Search)
+	{
+		TArray<TSharedPtr<FJsonObject>> Jobs = Search->Fits;
+		for (int32 i = 0; i < Search->Others.Num() && Jobs.Num() < Search->Count; ++i)
+		{
+			Jobs.Add(Search->Others[i]);
+		}
+		if (Jobs.Num() == 0)
+		{
+			Save(Search, Jobs);
+			return;
+		}
+		// Read each chosen job's application form for its written questions.
+		Search->Waiting = Jobs.Num();
+		for (const TSharedPtr<FJsonObject>& Job : Jobs)
+		{
+			const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+			Request->SetURL(TEXT("https://boards-api.greenhouse.io/v1/boards/")
+				+ Search->Forms.FindRef(Job->GetStringField(TEXT("id"))) + TEXT("?questions=true"));
+			Request->SetVerb(TEXT("GET"));
+			Request->SetTimeout(60.f);
+			Request->OnProcessRequestComplete().BindLambda(
+				[Search, Jobs, Job](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnected)
+				{
+					const TSharedPtr<FJsonObject> Form = bConnected && Response.IsValid() && Response->GetResponseCode() == 200
+						? FEventLog::ParseJson(Response->GetContentAsString()) : nullptr;
+					if (Form.IsValid())
+					{
+						Job->SetArrayField(TEXT("questions"), FScoutAgent::EssayQuestions(Form.ToSharedRef()));
+					}
+					else
+					{
+						FEventLog::Event(TEXT("Scout"), Job->GetStringField(TEXT("id")), TEXT("skipped"),
+							TEXT("could not read the application form"));
+					}
+					if (--Search->Waiting == 0)
+					{
+						Save(Search, Jobs);
+					}
+				});
+			Request->ProcessRequest();
+		}
 	}
 
 	/** Has the model read one posting at a time until enough of them fit. */
@@ -168,6 +209,40 @@ FString FScoutAgent::PlainText(const FString& Html)
 	TArray<FString> Parts;
 	Unescape(Out).ParseIntoArrayWS(Parts);
 	return FString::Join(Parts, TEXT(" "));
+}
+
+TArray<TSharedPtr<FJsonValue>> FScoutAgent::EssayQuestions(const TSharedRef<FJsonObject>& Posting)
+{
+	/** Greenhouse gives no length limit, so keep answers short. */
+	constexpr int32 MaxWords = 150;
+	TArray<TSharedPtr<FJsonValue>> Out;
+	const TArray<TSharedPtr<FJsonValue>>* Questions = nullptr;
+	if (!Posting->TryGetArrayField(TEXT("questions"), Questions))
+	{
+		return Out;
+	}
+	for (const TSharedPtr<FJsonValue>& Value : *Questions)
+	{
+		const TSharedPtr<FJsonObject> Question = Value->AsObject();
+		const FString Label = Question->GetStringField(TEXT("label")).TrimStartAndEnd();
+		// Resume and cover letter boxes are uploads with a paste option, and link boxes are not questions.
+		if (Label.Contains(TEXT("Resume")) || Label.Contains(TEXT("Cover Letter")) || Label.Contains(TEXT("Links")))
+		{
+			continue;
+		}
+		for (const TSharedPtr<FJsonValue>& Field : Question->GetArrayField(TEXT("fields")))
+		{
+			if (Field->AsObject()->GetStringField(TEXT("type")) == TEXT("textarea"))
+			{
+				const TSharedRef<FJsonObject> Essay = MakeShared<FJsonObject>();
+				Essay->SetStringField(TEXT("question"), Label);
+				Essay->SetNumberField(TEXT("max_words"), MaxWords);
+				Out.Add(MakeShared<FJsonValueObject>(Essay));
+				break;
+			}
+		}
+	}
+	return Out;
 }
 
 TArray<FListing> FScoutAgent::Rank(const TArray<FListing>& Listings, const TSharedRef<FJsonObject>& Criteria,
@@ -276,6 +351,8 @@ void FScoutAgent::Find(TFunction<void(const TArray<TSharedPtr<FJsonObject>>&)> O
 						Listing.Title = Job->GetStringField(TEXT("title")).TrimStartAndEnd();
 						Listing.Location = Job->GetObjectField(TEXT("location"))->GetStringField(TEXT("name"));
 						Listing.Url = Job->GetStringField(TEXT("absolute_url"));
+						Search->Forms.Add(Listing.Id, FString::Printf(TEXT("%s/jobs/%lld"), *Board,
+							int64(Job->GetNumberField(TEXT("id")))));
 						FString Content;
 						Job->TryGetStringField(TEXT("content"), Content);
 						Listing.Description = PlainText(Content);

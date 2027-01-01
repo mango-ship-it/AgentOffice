@@ -22,6 +22,8 @@ public:
 	/** Internships that match the criteria, best first, one per company before any repeats. */
 	static TArray<FListing> Rank(const TArray<FListing>& Listings, const TSharedRef<FJsonObject>& Criteria,
 		const TArray<FString>& OpenTo);
+	/** The written questions on an application form, as [{question, max_words}]. Uploads are left out. */
+	static TArray<TSharedPtr<FJsonValue>> EssayQuestions(const TSharedRef<FJsonObject>& Posting);
 	/** A posting's escaped HTML as plain text. */
 	static FString PlainText(const FString& Html);
 };

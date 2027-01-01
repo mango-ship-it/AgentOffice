@@ -32,6 +32,17 @@ bool FInspectorCodeChecksTest::RunTest(const FString& Parameters)
 	Job->SetStringField(TEXT("location"), TEXT("Palo Alto, CA"));
 	Job->SetStringField(TEXT("grad_to"), TEXT("2029-04"));
 	TestEqual(TEXT("wrong place and date"), Check(TEXT("Git"), TEXT("Wrote tests"), TEXT("Wrote 12 unit tests")).Blockers.Num(), 2);
+	Job->SetArrayField(TEXT("questions"), FEventLog::ParseJson(
+		TEXT(R"json({"q":[{"question":"Why us?","max_words":5}]})json"))->GetArrayField(TEXT("q")));
+	auto Answer = [&](const TCHAR* Text)
+	{
+		return FInspectorAgent::CheckAnswers(Profile, Job, FEventLog::ParseJson(FString::Printf(
+			TEXT("{\"answers\":[{\"question\":\"Why us?\",\"answer\":\"%s\"}]}"), Text)).ToSharedRef());
+	};
+	TestEqual(TEXT("good answer"), Answer(TEXT("I wrote 12 tests")).Fixes.Num(), 0);
+	TestEqual(TEXT("too long"), Answer(TEXT("one two three four five six")).Fixes.Num(), 1);
+	TestEqual(TEXT("invented number"), Answer(TEXT("I led 40 people")).Fixes.Num(), 1);
+	TestEqual(TEXT("left for you"), Answer(TEXT("")).Blockers.Num(), 1);
 	return true;
 }
 

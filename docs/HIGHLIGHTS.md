@@ -15,3 +15,5 @@
 - Each agent now has its own office and look, and the Inspector does rounds. Hardest part: paths through doorways that never clip a corner. Key choice: the floor plan is plain math, so a test checks every route and wall with no editor window.
 
 - The Scout now finds real internships and all three agents run end to end. Hardest part: job listings are messy (double-escaped text, "CA" meaning two countries). Key choice: plain code filters for free, and the model only reads the best few.
+
+- All four agents now run end to end, and the Editor answers application questions. Hardest part: knowing what it should not answer. Key choice: what your profile can't support is left blank for you, and plain code checks every answer.
