@@ -123,3 +123,13 @@
 - Screenshot or clip: ![Scout's jobs](media/scout.png)
 - Next step: README with the architecture picture.
 - Commit: "Add Scout agent and test on 3 real postings"
+
+## 2027-01-01: README
+- Goal: Explain the project with an architecture picture.
+- What I did: Asked for the README.
+- What Claude Code did: Wrote README.md with a Mermaid diagram, setup, commands, controls and privacy notes, checked against the code. The diagram and the setup steps on a fresh computer are not tested.
+- Problem and how it was fixed: None.
+- What I learned (in my own words):
+- Screenshot or clip: none
+- Next step: Record a 60-second demo with the made-up profile.
+- Commit: "Write README with architecture diagram"

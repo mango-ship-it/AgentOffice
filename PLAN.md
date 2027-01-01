@@ -161,7 +161,7 @@ The full app takes winter break plus spring semester, and each phase ends with s
 
 - [x] Add the agent panel (press E) and speech bubbles
 - [x] Fix bugs and test with 3 real job postings
-- [ ] Write a README with the architecture picture
+- [x] Write a README with the architecture picture
 - [ ] Record a 60-second demo with a made-up profile
 
 ### February: Scout and Editor
