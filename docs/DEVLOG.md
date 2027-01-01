@@ -63,3 +63,12 @@
 - What I learned (in my own words):
 - Screenshot or clip: ![The office](media/office.png)
 - Commit: "Add cute 3D office that acts out the event log"
+
+## 2027-01-01: where we are
+- Goal: Note the status and the next step.
+- Done: Week 1 (Claude API client, Tailor, Inspector, fake skill rejected) and Week 2 (office, two desks, walking characters, events.json, reactions).
+- Not checked yet: how the motion feels in Play, the fly controls, the pass stamp in the office, and the HTTP timeout fix in a live run.
+- Next step: Press Play in Lvl_Office, press R to replay (free) and list anything to change. After that, Week 3 starts with the click panel for each agent.
+- Still to do in Week 3: click panel, test with 3 real job postings, README with the architecture picture, 60-second demo with the made-up profile.
+- What I learned (in my own words):
+- Commit: "Log project status and next step"
