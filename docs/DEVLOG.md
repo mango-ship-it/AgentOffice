@@ -152,3 +152,12 @@
 - Screenshot or clip: ![Editor's answers](media/editor.png)
 - Next step: March in PLAN.md (character models, sound, notifications).
 - Commit: "Add Editor agent"
+
+## 2027-01-01: where we are
+- Goal: Note the status and the next step.
+- Done: Weeks 1 to 3 (demo skipped, trailer later), plus February: Scout and Editor. All four agents run end to end on real postings. Separate offices, character looks, Inspector patrol, overhead view, E panel and README are in.
+- Not checked yet: motion in Play, pressing E, the Tailor to Editor to Inspector walk, and the README diagram on GitHub.
+- Next step: March in PLAN.md: sound and office detail, then a notification when applications are ready. Nothing started. Decide whether to keep the current looks or move to character model packs.
+- Code to start from: Source/AgentOffice (Agents, Pipeline, Office, UI). Quit the editor before building. `AgentOffice.Hunt` costs money; R replays for free.
+- What I learned (in my own words):
+- Commit: "Log project status and next step"
