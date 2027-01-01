@@ -29,6 +29,21 @@ TSharedPtr<FJsonObject> FEventLog::Load(const FString& FileName)
 	return FFileHelper::LoadFileToString(Text, *FPaths::Combine(DataDir(), FileName)) ? ParseJson(Text) : nullptr;
 }
 
+TArray<TSharedPtr<FJsonValue>> FEventLog::LoadArray(const FString& FileName)
+{
+	TArray<TSharedPtr<FJsonValue>> Records;
+	FString Text;
+	if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(DataDir(), FileName)))
+	{
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+		if (!FJsonSerializer::Deserialize(Reader, Records))
+		{
+			Records.Reset();
+		}
+	}
+	return Records;
+}
+
 FString FEventLog::ToString(const TSharedRef<FJsonObject>& Json)
 {
 	FString Text;

@@ -54,3 +54,12 @@
 - What I learned (in my own words):
 - Screenshot or clip: ![Send back and flag](media/send-back.png)
 - Commit: "Record fake-skill test and fix HTTP timeout"
+
+## 2027-01-01: the 3D office
+- Goal: A room with two desks where box-simple characters act out the event log, made cute, bubbly and smooth.
+- What I did: Asked for cute characters and smooth motion, and quit the editor for the builds.
+- What Claude Code did: Added the Office code (round pastel characters, eased walking, pop-in speech bubbles, fly camera, replay with R), created Lvl_Office and made it the startup map. Checked it with screenshots; the Inspector test passes.
+- Problem and how it was fixed: Text was too pale, the inbox sign hid a face and the sky showed above the walls. Darkened the text, moved the sign and raised the walls. Live mouse movement turned the camera during screenshots, so automated shots now lock it.
+- What I learned (in my own words):
+- Screenshot or clip: ![The office](media/office.png)
+- Commit: "Add cute 3D office that acts out the event log"

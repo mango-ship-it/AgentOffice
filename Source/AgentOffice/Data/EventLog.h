@@ -10,6 +10,8 @@ public:
 	static FString DataDir();
 	static TSharedPtr<FJsonObject> ParseJson(const FString& Text);
 	static TSharedPtr<FJsonObject> Load(const FString& FileName);
+	/** The records saved by Append. Empty if the file is missing or half written. */
+	static TArray<TSharedPtr<FJsonValue>> LoadArray(const FString& FileName);
 	static FString ToString(const TSharedRef<FJsonObject>& Json);
 
 	/** Adds a record to the array in FileName, filling in "id" and "time". */

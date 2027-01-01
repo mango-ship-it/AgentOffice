@@ -91,6 +91,7 @@ namespace
 
 				const TSharedRef<FJsonObject> Profile = Run->Profile.ToSharedRef();
 				const TSharedRef<FJsonObject> Job = Run->Job.ToSharedRef();
+				FEventLog::Event(TEXT("Inspector"), Run->JobId, TEXT("start"), TEXT("reviewing"));
 				const FString Resume = FTailorAgent::Render(Profile, DraftJson.ToSharedRef());
 				const FInspection FromCode = FInspectorAgent::CheckWithCode(Profile, Job, DraftJson.ToSharedRef());
 
