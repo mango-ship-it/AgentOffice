@@ -8,8 +8,9 @@ class USpeechBubble;
 class UStaticMeshComponent;
 
 enum class EAgentMood : uint8 { Idle, Typing, Inspecting, Happy };
+enum class EAgentLook : uint8 { Scout, Tailor, Editor, Inspector };
 
-/** A round little worker that bounces between desks. */
+/** A round little worker that bounces between offices. */
 UCLASS()
 class AAgentCharacter : public AActor
 {
@@ -18,9 +19,10 @@ class AAgentCharacter : public AActor
 public:
 	AAgentCharacter();
 
-	void Dress(const FString& InName, const FLinearColor& BodyColor, bool bGlasses);
+	void Dress(EAgentLook Look);
 	void WalkTo(const FVector& Target);
 	bool IsWalking() const { return WalkTime < WalkDuration; }
+	EAgentMood GetMood() const { return Mood; }
 	void SetMood(EAgentMood InMood) { Mood = InMood; }
 	void SetCarrying(bool bCarrying);
 	void Say(const FString& Message, const FColor& Color = FColor(30, 15, 45));
@@ -38,8 +40,11 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Feet;
 
 	EAgentMood Mood = EAgentMood::Idle;
-	FVector WalkFrom = FVector::ZeroVector;
-	FVector WalkGoal = FVector::ZeroVector;
+	TArray<FVector> Path;
+	float PathLength = 0.f;
+	/** Open-eye height, as a mesh scale. */
+	float EyeHeight = 0.16f;
+	float EyeSpread = 17.f;
 	float WalkTime = 0.f;
 	float WalkDuration = 0.f;
 	float Clock = 0.f;

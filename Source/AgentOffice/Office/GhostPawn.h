@@ -6,7 +6,7 @@
 
 class UCameraComponent;
 
-/** First-person fly camera: mouse to look, WASD, Space up, Left Shift down, R to replay. */
+/** First-person fly camera: mouse to look, WASD, Space up, Left Shift down, V for overhead, R to replay. */
 UCLASS()
 class AGhostPawn : public APawn
 {
@@ -20,5 +20,13 @@ public:
 private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	FVector Velocity = FVector::ZeroVector;
-	FRotator Look = FRotator(-16.f, 0.f, 0.f);
+	/** Where you are inside the building; kept while the overhead view is up. */
+	FVector Roam = FVector(-440.f, -350.f, 240.f);
+	FRotator Look = FRotator(-9.f, 8.f, 0.f);
+	FRotator Smoothed = Look;
+	bool bOverhead = false;
+	/** 0 inside, 1 overhead. */
+	float Blend = 0.f;
+
+	void Place(float DeltaSeconds);
 };

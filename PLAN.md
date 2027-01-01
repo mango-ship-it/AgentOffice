@@ -151,11 +151,11 @@ The full app takes winter break plus spring semester, and each phase ends with s
 
 ### Next up: separate offices and styled characters
 
-- [ ] Build one office per agent, with doorways
-- [ ] Stop the camera and characters passing through walls
-- [ ] Add the overhead view toggle
-- [ ] Give each agent its own look
-- [ ] Make the Inspector do rounds and do the final check in its office
+- [x] Build one office per agent, with doorways
+- [x] Stop the camera and characters passing through walls
+- [x] Add the overhead view toggle
+- [x] Give each agent its own look
+- [x] Make the Inspector do rounds and do the final check in its office
 
 ### Week 3 (Jan 18–24): finish and show it
 

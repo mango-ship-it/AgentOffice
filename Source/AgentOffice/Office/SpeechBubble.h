@@ -16,6 +16,11 @@ class USpeechBubble : public USceneComponent
 public:
 	USpeechBubble();
 
+	/** Signs stay flat on their wall instead of turning to the camera. */
+	bool bFixed = false;
+	/** Keeps the bubble's bottom edge this far above its anchor, on screen, so it never covers a name tag. */
+	float Lift = 0.f;
+
 	/** Empty text hides the bubble. */
 	void Say(const FString& Message, const FColor& TextColor = FColor(30, 15, 45));
 

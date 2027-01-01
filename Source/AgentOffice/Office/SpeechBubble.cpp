@@ -3,6 +3,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Office/OfficeShapes.h"
 
@@ -71,6 +72,12 @@ void USpeechBubble::Say(const FString& Message, const FColor& TextColor)
 	Text->SetTextRenderColor(TextColor);
 	const FVector Size = Text->GetTextLocalSize();
 	Panel->SetRelativeScale3D(FVector(1.f, Size.Y + 30.f, Size.Z + 20.f) / 100.f);
+	if (Lift > 0.f)
+	{
+		const float Up = Lift + Size.Z / 2.f;
+		Text->SetRelativeLocation(FVector(0.f, 0.f, Up));
+		Panel->SetRelativeLocation(FVector(-3.f, 0.f, Up));
+	}
 	Pop = 0.6f;
 	SetVisibility(true, true);
 }
@@ -84,11 +91,18 @@ void USpeechBubble::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		SetVisibility(false, true);
 		return;
 	}
-	SetWorldScale3D(FVector(Pop));
-
+	if (bFixed)
+	{
+		SetWorldScale3D(FVector(Pop));
+		return;
+	}
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && Player->PlayerCameraManager)
 	{
-		SetWorldRotation((Player->PlayerCameraManager->GetCameraLocation() - GetComponentLocation()).Rotation());
+		const FVector ToCamera = Player->PlayerCameraManager->GetCameraLocation() - GetComponentLocation();
+		// Flat to the screen, so labels stay level even when seen from above.
+		SetWorldRotation((-Player->PlayerCameraManager->GetCameraRotation().Vector()).Rotation());
+		// Grow with distance so text stays readable from overhead.
+		SetWorldScale3D(FVector(Pop * FMath::Clamp(ToCamera.Size() / 900.f, 1.f, 1.8f)));
 	}
 }

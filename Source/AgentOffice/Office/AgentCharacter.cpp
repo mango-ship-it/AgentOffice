@@ -1,13 +1,14 @@
 #include "Office/AgentCharacter.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Office/OfficeLayout.h"
 #include "Office/OfficeShapes.h"
 #include "Office/SpeechBubble.h"
 
 namespace
 {
-	constexpr float WalkSpeed = 230.f;
-	// Characters face the front of the room when they are not walking.
+	constexpr float WalkSpeed = 320.f;
+	// Characters face the hall when they are not walking.
 	const FRotator FaceFront(0.f, 180.f, 0.f);
 }
 
@@ -19,40 +20,154 @@ AAgentCharacter::AAgentCharacter()
 	Visual->SetupAttachment(RootComponent);
 }
 
-void AAgentCharacter::Dress(const FString& InName, const FLinearColor& BodyColor, bool bGlasses)
+void AAgentCharacter::Dress(EAgentLook Look)
 {
+	const bool bShadow = Look == EAgentLook::Inspector;
 	const FLinearColor Skin = Pastel(255, 224, 200);
 	const FLinearColor Dark = Pastel(55, 40, 65);
 	const FLinearColor Blush = Pastel(255, 140, 160);
+	const FLinearColor Glint = Pastel(225, 245, 255);
 	auto Ball = [this](USceneComponent* Parent, const FVector& At, const FVector& Size, const FLinearColor& Color)
 	{
 		return AddShape(this, Parent, EShape::Sphere, At, Size, Color);
 	};
+	auto Part = [this](EShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Color,
+		const FRotator& Turn = FRotator::ZeroRotator)
+	{
+		UStaticMeshComponent* Mesh = AddShape(this, Visual, Shape, At, Size, Color);
+		Mesh->SetRelativeRotation(Turn);
+		return Mesh;
+	};
+	// A thin disc facing forwards.
+	const FRotator Facing(90, 0, 0);
 
-	Ball(Visual, FVector(0, 0, 58), FVector(70, 76, 76), BodyColor);
-	Ball(Visual, FVector(0, 0, 126), FVector(86, 92, 82), Skin);
-	// Hair cap and a bouncy tuft in the agent's colour.
-	Ball(Visual, FVector(-10, 0, 142), FVector(82, 96, 66), BodyColor);
-	Ball(Visual, FVector(-6, 0, 180), FVector(22), BodyColor);
+	FString Name;
+	FLinearColor Body, Hand = Skin, Shoe = Dark;
+	switch (Look)
+	{
+	case EAgentLook::Scout: Name = TEXT("Scout"); Body = Pastel(205, 185, 140); Shoe = Pastel(120, 80, 55); break;
+	case EAgentLook::Tailor: Name = TEXT("Tailor"); Body = Pastel(120, 55, 110); break;
+	case EAgentLook::Editor: Name = TEXT("Editor"); Body = Pastel(90, 175, 165); Shoe = Pastel(245, 245, 250); break;
+	case EAgentLook::Inspector: Name = TEXT("Inspector"); Body = Pastel(185, 150, 105); Hand = Dark; break;
+	}
 
+	Ball(Visual, FVector(0, 0, 58), FVector(70, 76, 76), Body);
+	Ball(Visual, FVector(0, 0, 126), FVector(86, 92, 82), bShadow ? Pastel(8, 8, 10) : Skin);
+
+	EyeSpread = bShadow ? 18.f : 17.f;
+	EyeHeight = bShadow ? 0.07f : 0.16f;
 	for (const float Side : { -1.f, 1.f })
 	{
-		UStaticMeshComponent* Eye = Ball(Visual, FVector(40, Side * 17, 124), FVector(9, 12, 16), Dark);
-		Ball(Eye, FVector(45, -18, 22), FVector(32), FLinearColor::White);
-		Eyes.Add(Eye);
-		Ball(Visual, FVector(37, Side * 31, 109), FVector(7, 15, 8), Blush);
-		Hands.Add(Ball(Visual, FVector(18, Side * 44, 64), FVector(22), Skin));
-		Feet.Add(Ball(Visual, FVector(8, Side * 19, 12), FVector(34, 26, 20), Dark));
-		if (bGlasses)
+		UStaticMeshComponent* Eye;
+		if (bShadow)
 		{
-			UStaticMeshComponent* Rim = AddShape(this, Visual, EShape::Cylinder, FVector(40, Side * 17, 124), FVector(26, 26, 2), Dark);
-			Rim->SetRelativeRotation(FRotator(90, 0, 0));
-			UStaticMeshComponent* Lens = AddShape(this, Visual, EShape::Cylinder, FVector(41, Side * 17, 124), FVector(21, 21, 2), Pastel(225, 245, 255));
-			Lens->SetRelativeRotation(FRotator(90, 0, 0));
-			Eye->SetRelativeLocation(FVector(43, Side * 17, 124));
+			// Narrow green slits, low on the inside: a glare.
+			Eye = Ball(Visual, FVector(43, Side * EyeSpread, 122), FVector(7, 19, 7), Pastel(60, 255, 90));
+			Eye->SetRelativeRotation(FRotator(0, 0, -Side * 22.f));
 		}
+		else
+		{
+			Eye = Ball(Visual, FVector(40, Side * EyeSpread, 124), FVector(9, 12, 16), Dark);
+			Ball(Eye, FVector(45, -18, 22), FVector(32), FLinearColor::White);
+			Ball(Visual, FVector(37, Side * 31, 109), FVector(7, 15, 8), Blush);
+		}
+		Eyes.Add(Eye);
+		Hands.Add(Ball(Visual, FVector(18, Side * 44, 64), FVector(22), Hand));
+		Feet.Add(Ball(Visual, FVector(8, Side * 19, 12), FVector(34, 26, 20), Shoe));
 	}
-	Ball(Visual, FVector(43, 0, 106), FVector(5, 13, 6), Dark);
+	if (!bShadow)
+	{
+		Ball(Visual, FVector(43, 0, 106), FVector(5, 13, 6), Dark);
+	}
+
+	switch (Look)
+	{
+	case EAgentLook::Scout:
+	{
+		const FLinearColor Cape = Pastel(215, 125, 55);
+		const FLinearColor Leather = Pastel(110, 70, 45);
+		// Hood up, short cape behind, three tufts of fringe peeking out.
+		Ball(Visual, FVector(-14, 0, 136), FVector(92, 108, 100), Cape);
+		for (const float Side : { -1.f, 0.f, 1.f })
+		{
+			Ball(Visual, FVector(33, Side * 15, 156 - FMath::Abs(Side) * 3), FVector(14, 20, 15), Leather);
+		}
+		Ball(Visual, FVector(-26, 0, 74), FVector(44, 104, 68), Cape);
+		Ball(Visual, FVector(30, 0, 90), FVector(14, 20, 12), Pastel(240, 200, 90));
+		for (const float Side : { -1.f, 1.f })
+		{
+			Part(EShape::Cube, FVector(35, Side * 13, 64), FVector(4, 8, 52), Leather, FRotator(0, 0, Side * 20.f));
+		}
+		Part(EShape::Cube, FVector(35, 0, 46), FVector(5, 52, 8), Leather);
+		// Side gear: a canteen on one hip, a rolled map on the other.
+		Part(EShape::Cylinder, FVector(6, -43, 42), FVector(28, 14, 28), Pastel(120, 160, 140));
+		Part(EShape::Cylinder, FVector(0, 43, 44), FVector(15, 15, 52), Pastel(250, 240, 210), Facing);
+		break;
+	}
+	case EAgentLook::Tailor:
+	{
+		const FLinearColor Hair = Pastel(75, 45, 65);
+		const FLinearColor Gold = Pastel(240, 195, 80);
+		const FLinearColor Tape = Pastel(255, 225, 90);
+		// Swept-back hair with a side wave and a bun.
+		Ball(Visual, FVector(-10, 0, 144), FVector(82, 96, 62), Hair);
+		Ball(Visual, FVector(16, -22, 164), FVector(46, 50, 26), Hair);
+		Ball(Visual, FVector(-40, 0, 164), FVector(38), Hair);
+		// Monocle on one eye, with its chain.
+		Part(EShape::Cylinder, FVector(40, 17, 124), FVector(30, 30, 2), Gold, Facing);
+		Part(EShape::Cylinder, FVector(41, 17, 124), FVector(23, 23, 2), Glint, Facing);
+		Eyes[1]->SetRelativeLocation(FVector(43, 17, 124));
+		Part(EShape::Cube, FVector(40, 32, 99), FVector(2, 2, 32), Gold, FRotator(0, 0, 10));
+		// Cravat and a measuring tape round the neck.
+		Ball(Visual, FVector(34, 0, 84), FVector(16, 26, 24), Pastel(250, 245, 240));
+		for (const float Side : { -1.f, 1.f })
+		{
+			Part(EShape::Cube, FVector(33, Side * 20, 65), FVector(3, 8, 44), Tape, FRotator(0, 0, -Side * 6.f));
+		}
+		break;
+	}
+	case EAgentLook::Editor:
+	{
+		const FLinearColor Hair = Pastel(60, 55, 80);
+		const FLinearColor Frame = Pastel(25, 20, 35);
+		// Messy hair.
+		Ball(Visual, FVector(-10, 0, 144), FVector(82, 96, 62), Hair);
+		Ball(Visual, FVector(12, -18, 170), FVector(34), Hair);
+		Ball(Visual, FVector(-4, 12, 178), FVector(30), Hair);
+		Ball(Visual, FVector(18, 22, 164), FVector(28), Hair);
+		// Thick square glasses.
+		for (const float Side : { -1.f, 1.f })
+		{
+			Part(EShape::Cube, FVector(40, Side * 17, 124), FVector(3, 31, 27), Frame);
+			Part(EShape::Cube, FVector(41, Side * 17, 124), FVector(3, 24, 20), Glint);
+			Eyes[Side < 0 ? 0 : 1]->SetRelativeLocation(FVector(43, Side * 17, 124));
+		}
+		Part(EShape::Cube, FVector(42, 0, 128), FVector(3, 8, 5), Frame);
+		// Hoodie pouch, and a pencil behind the ear.
+		Part(EShape::Cube, FVector(33, 0, 47), FVector(6, 40, 18), Pastel(70, 140, 135));
+		Part(EShape::Cylinder, FVector(8, 47, 140), FVector(7, 7, 44), Pastel(255, 200, 60), FRotator(60, 0, 0));
+		break;
+	}
+	case EAgentLook::Inspector:
+	{
+		const FLinearColor Coat = Pastel(185, 150, 105);
+		const FLinearColor Trim = Pastel(140, 105, 70);
+		const FLinearColor Hat = Pastel(75, 60, 55);
+		// Long coat with a belt and turned-up collar.
+		Part(EShape::Cylinder, FVector(0, 0, 45), FVector(74, 80, 54), Coat);
+		Part(EShape::Cylinder, FVector(0, 0, 58), FVector(77, 83, 9), Trim);
+		Part(EShape::Cube, FVector(39, 0, 58), FVector(4, 14, 12), Pastel(240, 195, 80));
+		for (const float Side : { -1.f, 1.f })
+		{
+			Part(EShape::Cube, FVector(24, Side * 29, 93), FVector(16, 24, 30), Coat, FRotator(0, Side * 25.f, Side * 30.f));
+		}
+		// Brimmed hat pulled low.
+		Part(EShape::Cylinder, FVector(2, 0, 150), FVector(120, 128, 8), Hat, FRotator(-5, 0, 0));
+		Part(EShape::Cylinder, FVector(-2, 0, 172), FVector(72, 78, 40), Hat);
+		Part(EShape::Cylinder, FVector(-2, 0, 158), FVector(75, 81, 10), Pastel(30, 25, 30));
+		break;
+	}
+	}
 
 	Folder = AddShape(this, Visual, EShape::Cube, FVector(50, 0, 66), FVector(8, 46, 34), Pastel(255, 214, 110));
 	Folder->SetVisibility(false);
@@ -70,26 +185,29 @@ void AAgentCharacter::Dress(const FString& InName, const FLinearColor& BodyColor
 
 	Bubble = NewObject<USpeechBubble>(this);
 	Bubble->SetupAttachment(RootComponent);
-	Bubble->SetRelativeLocation(FVector(0, 0, 285));
+	Bubble->SetRelativeLocation(FVector(0, 0, 215));
+	Bubble->Lift = 32.f;
 	Bubble->RegisterComponent();
 	NameTag = NewObject<USpeechBubble>(this);
 	NameTag->SetupAttachment(RootComponent);
-	NameTag->SetRelativeLocation(FVector(0, 0, 210));
+	NameTag->SetRelativeLocation(FVector(0, 0, 215));
 	NameTag->RegisterComponent();
-	NameTag->Say(InName);
+	NameTag->Say(Name);
 
 	SetActorRotation(FaceFront);
 	Clock = FMath::FRandRange(0.f, 5.f);
-	WalkGoal = GetActorLocation();
 }
 
 void AAgentCharacter::WalkTo(const FVector& Target)
 {
-	WalkFrom = GetActorLocation();
-	WalkGoal = Target;
+	Path = OfficeLayout::Route(GetActorLocation(), Target);
+	PathLength = 0.f;
+	for (int32 i = 1; i < Path.Num(); ++i)
+	{
+		PathLength += FVector::Dist(Path[i - 1], Path[i]);
+	}
 	WalkTime = 0.f;
-	const float Distance = FVector::Dist(WalkFrom, Target);
-	WalkDuration = Distance < 1.f ? 0.f : FMath::Max(Distance / WalkSpeed, 0.8f);
+	WalkDuration = PathLength < 1.f ? 0.f : FMath::Max(PathLength / WalkSpeed, 0.8f);
 }
 
 void AAgentCharacter::SetCarrying(bool bCarrying)
@@ -113,9 +231,18 @@ void AAgentCharacter::Tick(float DeltaSeconds)
 	{
 		WalkTime = FMath::Min(WalkTime + DeltaSeconds, WalkDuration);
 		// Ease in and out so starts and stops are soft.
-		const float Alpha = FMath::SmoothStep(0.f, 1.f, WalkTime / WalkDuration);
-		SetActorLocation(FMath::Lerp(WalkFrom, WalkGoal, Alpha));
-		Facing = (WalkGoal - WalkFrom).Rotation();
+		float Left = FMath::SmoothStep(0.f, 1.f, WalkTime / WalkDuration) * PathLength;
+		for (int32 i = 1; i < Path.Num(); ++i)
+		{
+			const float Length = FVector::Dist(Path[i - 1], Path[i]);
+			if (Left <= Length || i == Path.Num() - 1)
+			{
+				SetActorLocation(FMath::Lerp(Path[i - 1], Path[i], Length > 0.f ? FMath::Min(Left / Length, 1.f) : 1.f));
+				Facing = (Path[i] - Path[i - 1]).Rotation();
+				break;
+			}
+			Left -= Length;
+		}
 	}
 	SetActorRotation(FMath::RInterpTo(GetActorRotation(), Facing, DeltaSeconds, 8.f));
 
@@ -132,7 +259,7 @@ void AAgentCharacter::Tick(float DeltaSeconds)
 	for (int32 i = 0; i < Eyes.Num(); ++i)
 	{
 		FVector Scale = Eyes[i]->GetRelativeScale3D();
-		Scale.Z = FMath::FInterpTo(Scale.Z, bBlink ? 0.02f : 0.16f, DeltaSeconds, 30.f);
+		Scale.Z = FMath::FInterpTo(Scale.Z, bBlink ? 0.01f : EyeHeight, DeltaSeconds, 30.f);
 		Eyes[i]->SetRelativeScale3D(Scale);
 
 		const float Side = i == 0 ? -1.f : 1.f;

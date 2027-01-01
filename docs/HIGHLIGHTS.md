@@ -11,3 +11,5 @@
 ## 2027-01-01: the office is alive
 - Works now: two round characters write, review, send back and deliver by reading events.json.
 - Key choice: the office only reads the log, so a past run can be replayed for free.
+
+- Each agent now has its own office and look, and the Inspector does rounds. Hardest part: paths through doorways that never clip a corner. Key choice: the floor plan is plain math, so a test checks every route and wall with no editor window.

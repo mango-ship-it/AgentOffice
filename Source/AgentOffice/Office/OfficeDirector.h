@@ -14,7 +14,7 @@ struct FOfficeEvent
 	FString Agent, Action, Message;
 };
 
-/** Builds the room and acts out events.json. The agents never talk to it directly. */
+/** Builds the offices and acts out events.json. The agents never talk to it directly. */
 UCLASS()
 class AOfficeDirector : public AActor
 {
@@ -27,10 +27,14 @@ public:
 
 	/** Acts out the latest run again. Free: no model calls. */
 	void Replay();
+	/** The ceiling comes off for the overhead view. */
+	void ShowCeiling(bool bShow);
 
 private:
+	UPROPERTY() TArray<TObjectPtr<AAgentCharacter>> Agents;
 	UPROPERTY() TObjectPtr<AAgentCharacter> Tailor;
 	UPROPERTY() TObjectPtr<AAgentCharacter> Inspector;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ceiling;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Stamp;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> TrayFolder;
 	UPROPERTY() TObjectPtr<USpeechBubble> TrayLabel;
@@ -44,10 +48,17 @@ private:
 	float StampPop = 0.f;
 	bool bStamped = false;
 
+	/** Rounds: while nothing is happening the Inspector looks in on the other offices. */
+	bool bOnRounds = false;
+	int32 RoundsRoom = 0;
+	float RoundsWait = 0.f;
+
 	TArray<float> ShotTimes;
 	float Age = 0.f;
 
 	void BuildRoom();
+	void DoRounds(float DeltaSeconds);
+	void StopRounds();
 	void Poll();
 	void Act(const FOfficeEvent& Event);
 	void Then(float Delay, TFunction<void()> Step);

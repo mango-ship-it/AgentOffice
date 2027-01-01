@@ -82,3 +82,13 @@
 - Code to start from: Source/AgentOffice/Office (OfficeDirector builds the room, AgentCharacter builds the looks, GhostPawn is the camera). Quit the editor before building. Press R in Play to replay for free.
 - What I learned (in my own words):
 - Commit: "Plan separate offices and character styles"
+
+## 2027-01-01: separate offices and styled characters
+- Goal: "Next up" in PLAN.md.
+- What I did: Asked for it and quit the editor for the build.
+- What Claude Code did: Added a floor plan with four offices and a hall (Office/OfficeLayout), routes through doorways, camera collision, a V overhead view, four looks and the Inspector's rounds. The walls test and the Inspector test pass. Checked with screenshots and a replay.
+- Problem and how it was fixed: First routes clipped corners (the search cut diagonals and the sight check only sampled points); both are now exact. Signs sank into walls and labels overlapped from overhead; signs are now flat and labels level and stacked.
+- What I learned (in my own words):
+- Screenshot or clip: ![Offices](media/offices.png) ![Rounds](media/rounds.png)
+- Next step: Try it in Play (V, walls, motion), then Week 3: the click panel.
+- Commit: "Add separate offices, character looks and Inspector rounds"
