@@ -133,3 +133,11 @@
 - Screenshot or clip: none
 - Next step: Record a 60-second demo with the made-up profile.
 - Commit: "Write README with architecture diagram"
+
+## 2027-01-01: demo skipped
+- Goal: Update the plan.
+- What I did: Skipped the 60-second demo; I will make a trailer later.
+- What Claude Code did: Updated PLAN.md.
+- What I learned (in my own words):
+- Next step: February in PLAN.md, starting with the Editor agent.
+- Commit: "Replace demo with a later trailer in the plan"
