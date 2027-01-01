@@ -17,3 +17,12 @@
 - What I learned (in my own words):
 - Screenshot or clip: none
 - Commit: "Log sample profile step"
+
+## 2027-01-01: first model call (code)
+- Goal: Call the hosted Claude API from C++.
+- What I did: Chose the hosted Claude API.
+- What Claude Code did: Added Llm/LlmClient, the AgentOffice.TestLlm console command and the HTTP and Json modules. Built the editor target successfully.
+- Problem and how it was fixed: None so far. The live call is not tested yet; it needs my API key.
+- What I learned (in my own words):
+- Screenshot or clip: none
+- Commit: "Add Claude API client and test command"

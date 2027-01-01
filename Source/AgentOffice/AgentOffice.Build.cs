@@ -22,7 +22,7 @@ public class AgentOffice : ModuleRules
 			"Slate"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.AddRange(new string[] { "HTTP", "Json" });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"AgentOffice",
