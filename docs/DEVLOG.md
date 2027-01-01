@@ -26,3 +26,12 @@
 - What I learned (in my own words):
 - Screenshot or clip: none
 - Commit: "Add Claude API client and test command"
+
+## 2027-01-01: first live model call
+- Goal: Prove the C++ client can call Claude.
+- What I did: Created an API key, saved it outside the project, restarted the editor and ran AgentOffice.TestLlm.
+- What Claude Code did: Walked me through the setup and cropped the screenshot.
+- Problem and how it was fixed: None. Haiku 5.5 replied "Hello from AgentOffice" (26 tokens in, 12 out).
+- What I learned (in my own words):
+- Screenshot or clip: ![TestLlm passing](media/first-model-call.png)
+- Commit: "Record first live model call"
