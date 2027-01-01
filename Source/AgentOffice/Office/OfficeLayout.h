@@ -37,4 +37,6 @@ namespace OfficeLayout
 	bool CanStand(const FVector& Point);
 	/** Floor waypoints from From to To that go through doorways. Starts with From, ends with To. */
 	TArray<FVector> Route(const FVector& From, const FVector& To);
+	/** Which of the agents standing at Bodies a look along Direction lands on, or INDEX_NONE. Walls block it. */
+	int32 Pick(const FVector& Eye, const FVector& Direction, const TArray<FVector>& Bodies);
 }

@@ -102,3 +102,13 @@
 - Screenshot or clip: ![New layout](media/inspector-across.png)
 - Next step: Try it in Play, then Week 3: the click panel.
 - Commit: "Move Inspector office, add patrol, archer Scout and animated Z's"
+
+## 2027-01-01: agent panel
+- Goal: See each agent's current task, recent events and latest output.
+- What I did: Chose pressing E over clicking.
+- What Claude Code did: Added UI/TaskPanel (UMG built in C++), a crosshair, E to open and close, mouse wheel to scroll and a mouse pointer in the overhead view. Walls block picking. All three tests pass; checked the panel with screenshots. Pressing E itself is not tested yet.
+- Problem and how it was fixed: A test variable named Tailor hid the room name, so it was renamed.
+- What I learned (in my own words):
+- Screenshot or clip: ![Agent panel](media/panel.png)
+- Next step: Try E in Play, then test with 3 real job postings.
+- Commit: "Add agent panel opened with E"

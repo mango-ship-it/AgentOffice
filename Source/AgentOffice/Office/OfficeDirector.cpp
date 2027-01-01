@@ -17,6 +17,7 @@
 
 namespace
 {
+	const TCHAR* Names[] = { TEXT("Scout"), TEXT("Tailor"), TEXT("Editor"), TEXT("Inspector") };
 	const FColor Red(130, 0, 35);
 	const FColor Green(0, 80, 35);
 	const FColor Orange(120, 45, 0);
@@ -58,7 +59,6 @@ void AOfficeDirector::BuildRoom()
 	}
 
 	// Each office: rug, window, plant, desk with a laptop and a mug, and a sign over the door.
-	const TCHAR* Names[] = { TEXT("Scout"), TEXT("Tailor"), TEXT("Editor"), TEXT("Inspector") };
 	const FLinearColor Rugs[] = { Pastel(240, 205, 160), Pastel(255, 200, 215), Pastel(180, 225, 215), Pastel(195, 200, 230) };
 	for (int32 Room = 0; Room < RoomCount; ++Room)
 	{
@@ -363,6 +363,36 @@ void AOfficeDirector::ShowCeiling(bool bShow)
 	}
 }
 
+int32 AOfficeDirector::AgentAt(const FVector& Eye, const FVector& Direction) const
+{
+	TArray<FVector> Bodies;
+	for (const AAgentCharacter* Agent : Agents)
+	{
+		Bodies.Add(Agent->GetActorLocation());
+	}
+	return OfficeLayout::Pick(Eye, Direction, Bodies);
+}
+
+FAgentReport AOfficeDirector::Report(int32 Index) const
+{
+	const AAgentCharacter* Agent = Agents[Index];
+	FString Task = TEXT("Napping");
+	if (Index == OfficeLayout::Inspector)
+	{
+		Task = bReviewing ? TEXT("Reviewing") : TEXT("On patrol");
+	}
+	else if (Agent->GetMood() == EAgentMood::Typing)
+	{
+		Task = TEXT("Writing a draft");
+	}
+	else if (Agent->IsWalking())
+	{
+		Task = TEXT("On the move");
+	}
+	return FAgentReport::Make(Names[Index], Task, FEventLog::LoadArray(TEXT("events.json")),
+		FEventLog::LoadArray(TEXT("drafts.json")));
+}
+
 void AOfficeDirector::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -416,7 +446,7 @@ void AOfficeDirector::Tick(float DeltaSeconds)
 		FString Dir;
 		FParse::Value(FCommandLine::Get(), TEXT("OfficeShotDir="), Dir);
 		FScreenshotRequest::RequestScreenshot(
-			FPaths::Combine(Dir, FString::Printf(TEXT("office_%d.png"), FMath::RoundToInt(ShotTimes[0]))), false, false);
+			FPaths::Combine(Dir, FString::Printf(TEXT("office_%d.png"), FMath::RoundToInt(ShotTimes[0]))), true, false);
 		ShotTimes.RemoveAt(0);
 		if (ShotTimes.Num() == 0)
 		{

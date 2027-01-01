@@ -8,6 +8,7 @@
 #include "Misc/Parse.h"
 #include "Office/OfficeDirector.h"
 #include "Office/OfficeLayout.h"
+#include "UI/TaskPanel.h"
 
 AGhostPawn::AGhostPawn()
 {
@@ -41,6 +42,53 @@ void AGhostPawn::BeginPlay()
 	bOverhead = FParse::Param(FCommandLine::Get(), TEXT("OfficeOverhead"));
 	Blend = bOverhead ? 1.f : 0.f;
 	SetActorLocationAndRotation(Roam, Look);
+	// -OfficePanel=N opens an agent's panel for automated screenshots.
+	FParse::Value(FCommandLine::Get(), TEXT("OfficePanel="), Selected);
+}
+
+AOfficeDirector* AGhostPawn::Director() const
+{
+	TActorIterator<AOfficeDirector> It(GetWorld());
+	return It ? *It : nullptr;
+}
+
+void AGhostPawn::Interact(APlayerController& Player)
+{
+	// Flying, you aim with the crosshair; from overhead, with the mouse pointer.
+	FVector Eye = GetActorLocation();
+	FVector Direction = GetActorForwardVector();
+	if (bOverhead && !Player.DeprojectMousePositionToWorld(Eye, Direction))
+	{
+		return;
+	}
+	const int32 Hit = Director() ? Director()->AgentAt(Eye, Direction) : INDEX_NONE;
+	// E again, or E at nothing, closes the panel.
+	Selected = Hit == Selected ? INDEX_NONE : Hit;
+	PanelTime = 0.f;
+}
+
+void AGhostPawn::UpdatePanel(APlayerController& Player, float DeltaSeconds)
+{
+	if (!Panel)
+	{
+		Panel = CreateWidget<UTaskPanel>(&Player);
+		Panel->AddToViewport();
+	}
+	Panel->SetCrosshair(!bOverhead && Blend == 0.f);
+	if (Selected == INDEX_NONE || !Director())
+	{
+		Panel->Close();
+		return;
+	}
+	PanelTime -= DeltaSeconds;
+	if (PanelTime <= 0.f)
+	{
+		PanelTime = 0.5f;
+		Panel->Show(Director()->Report(Selected));
+	}
+	const float Wheel = (Player.WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1.f : 0.f)
+		- (Player.WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1.f : 0.f);
+	Panel->Scroll(Wheel * 60.f);
 }
 
 void AGhostPawn::Place(float DeltaSeconds)
@@ -63,6 +111,10 @@ void AGhostPawn::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	APlayerController* Player = Cast<APlayerController>(GetController());
 	// Automated screenshots keep the camera still, whatever the mouse is doing.
+	if (Player)
+	{
+		UpdatePanel(*Player, DeltaSeconds);
+	}
 	FString Shots;
 	if (!Player || FParse::Value(FCommandLine::Get(), TEXT("OfficeShots="), Shots))
 	{
@@ -74,6 +126,22 @@ void AGhostPawn::Tick(float DeltaSeconds)
 	{
 		bOverhead = !bOverhead;
 		Velocity = FVector::ZeroVector;
+		// A pointer to aim with from above.
+		Player->bShowMouseCursor = bOverhead;
+		if (bOverhead)
+		{
+			FInputModeGameAndUI Mode;
+			Mode.SetHideCursorDuringCapture(false);
+			Player->SetInputMode(Mode);
+		}
+		else
+		{
+			Player->SetInputMode(FInputModeGameOnly());
+		}
+	}
+	if (Player->WasInputKeyJustPressed(EKeys::E) && (Blend == 0.f || Blend == 1.f))
+	{
+		Interact(*Player);
 	}
 	if (Player->WasInputKeyJustPressed(EKeys::R))
 	{

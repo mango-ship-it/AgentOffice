@@ -128,7 +128,7 @@ The Inspector only sits at its desk while reviewing. The rest of the time it pat
 | Pass | Green stamp, folder goes to your inbox tray |
 | Nothing to do | Naps with drifting Z's (the Inspector patrols instead) |
 
-Click an agent to open a panel with its current task, recent events and latest output. Build with colored boxes first, then swap in character models.
+Look at an agent and press E to open a panel with its current task, recent events and latest output. Build with colored boxes first, then swap in character models.
 
 ## Schedule for the full build
 
@@ -159,7 +159,7 @@ The full app takes winter break plus spring semester, and each phase ends with s
 
 ### Week 3 (Jan 18–24): finish and show it
 
-- [ ] Add the click panel and speech bubbles
+- [x] Add the agent panel (press E) and speech bubbles
 - [ ] Fix bugs and test with 3 real job postings
 - [ ] Write a README with the architecture picture
 - [ ] Record a 60-second demo with a made-up profile

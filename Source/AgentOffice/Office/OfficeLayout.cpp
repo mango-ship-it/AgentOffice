@@ -209,3 +209,29 @@ TArray<FVector> OfficeLayout::Route(const FVector& From, const FVector& To)
 	}
 	return Path;
 }
+
+int32 OfficeLayout::Pick(const FVector& Eye, const FVector& Direction, const TArray<FVector>& Bodies)
+{
+	int32 Best = INDEX_NONE;
+	double BestAlong = TNumericLimits<double>::Max();
+	for (int32 i = 0; i < Bodies.Num(); ++i)
+	{
+		const FVector Centre = Bodies[i] + FVector(0, 0, 125);
+		const double Along = FVector::DotProduct(Centre - Eye, Direction);
+		if (Along < 0 || Along >= BestAlong || FVector::Dist(Eye + Direction * Along, Centre) > 95)
+		{
+			continue;
+		}
+		bool bHidden = false;
+		for (double At = 0; At < Along && !bHidden; At += 8)
+		{
+			bHidden = HitsWall(Eye + Direction * At, 1.f);
+		}
+		if (!bHidden)
+		{
+			Best = i;
+			BestAlong = Along;
+		}
+	}
+	return Best;
+}

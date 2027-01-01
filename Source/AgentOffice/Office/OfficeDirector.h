@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "UI/TaskPanel.h"
 #include "OfficeDirector.generated.h"
 
 class AAgentCharacter;
@@ -29,6 +30,10 @@ public:
 	void Replay();
 	/** The ceiling comes off for the overhead view. */
 	void ShowCeiling(bool bShow);
+	/** The agent a look lands on, or INDEX_NONE. */
+	int32 AgentAt(const FVector& Eye, const FVector& Direction) const;
+	/** Current task, recent events and latest output of one agent. */
+	FAgentReport Report(int32 Agent) const;
 
 private:
 	UPROPERTY() TArray<TObjectPtr<AAgentCharacter>> Agents;
