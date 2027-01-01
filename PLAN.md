@@ -97,7 +97,27 @@ Keep the profile, records and API key outside the project folder, never in the r
 
 ## The 3D office
 
-One cozy room with a desk per agent. You fly through it in first person like a ghost, with smooth starts and stops: mouse to look, WASD to move, Space to rise and Left Shift to descend.
+Each agent has its own office, and you can view the building from overhead or go inside.
+
+- **Offices:** one each for Scout, Tailor, Editor and Inspector (and Filler when it is built), joined by doorways you and the agents can walk through. Scout and Editor get their offices and looks now and stay idle until their agents exist.
+- **Camera:** free roam with smooth starts and stops (mouse to look, WASD to move, Space to rise, Left Shift to descend), plus a key that switches to an overhead view of the whole building and back. You cannot pass through walls.
+- **Feel:** cute, bubbly characters, and everything moves smoothly.
+
+### Character styles
+
+All looks are original designs: no copied characters, uniforms or logos.
+
+| Agent | Look |
+| --- | --- |
+| Scout | Expedition scout: hooded short cape, harness straps, side gear |
+| Tailor | Sophisticated fashion designer with a monocle |
+| Editor | Cool nerd with glasses |
+| Inspector | Trench coat and hat, shadow-black face showing only mean-looking green eyes |
+| Filler | Not decided yet |
+
+### Inspector rounds
+
+The Inspector has an office but roams the building, checking that the other agents are doing their jobs correctly while they work. The final check of the whole application happens in the Inspector's office.
 
 | Event from the log | What you see |
 | --- | --- |
@@ -129,6 +149,14 @@ The full app takes winter break plus spring semester, and each phase ends with s
 - [ ] Save events to a JSON file
 - [ ] Make characters react to agent events
 
+### Next up: separate offices and styled characters
+
+- [ ] Build one office per agent, with doorways
+- [ ] Stop the camera and characters passing through walls
+- [ ] Add the overhead view toggle
+- [ ] Give each agent its own look
+- [ ] Make the Inspector do rounds and do the final check in its office
+
 ### Week 3 (Jan 18–24): finish and show it
 
 - [ ] Add the click panel and speech bubbles
@@ -145,7 +173,7 @@ The full app takes winter break plus spring semester, and each phase ends with s
 ### March: cute office
 
 - [ ] Add character models and animations
-- [ ] Add the Inspector’s rounds, sound and more of the room
+- [ ] Add sound and more detail to the offices
 - [ ] Add notifications when an application is ready
 
 ### April: Filler

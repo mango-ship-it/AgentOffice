@@ -72,3 +72,13 @@
 - Still to do in Week 3: click panel, test with 3 real job postings, README with the architecture picture, 60-second demo with the made-up profile.
 - What I learned (in my own words):
 - Commit: "Log project status and next step"
+
+## 2027-01-01: office feedback and next part
+- Goal: Record feedback on the office and hand off to the next part.
+- What I did: Tried the office in Play. I like it, and asked for an office per agent, a distinct look for each, an overhead view, no walking through walls and an Inspector who does rounds.
+- What Claude Code did: Added this to PLAN.md. No code changes.
+- Where we are: Weeks 1 and 2 are built. One shared office with Tailor and Inspector, driven by events.json.
+- Next step: "Next up" in PLAN.md, starting with one office per agent with doorways and wall collision. Then the overhead toggle, the looks and the Inspector's rounds. Week 3 follows.
+- Code to start from: Source/AgentOffice/Office (OfficeDirector builds the room, AgentCharacter builds the looks, GhostPawn is the camera). Quit the editor before building. Press R in Play to replay for free.
+- What I learned (in my own words):
+- Commit: "Plan separate offices and character styles"
