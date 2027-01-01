@@ -44,3 +44,13 @@
 - What I learned (in my own words):
 - Screenshot or clip: none yet (live run not done)
 - Commit: "Add Tailor, Inspector and pipeline"
+
+## 2027-01-01: first full run, fake skill rejected
+- Goal: Confirm the Inspector rejects a planted fake skill.
+- What I did: Ran AgentOffice.Run plant in the editor.
+- What Claude Code did: Checked the saved resume and verdicts, raised the HTTP connection timeout and cropped the screenshot.
+- Problem and how it was fixed: Unreal warned that its 30 s connection timeout was shorter than the activity timeout. Set HttpConnectionTimeout=180 in DefaultEngine.ini (not yet confirmed by a run).
+- Result: Draft 1 was sent back for "Kubernetes". Draft 2 removed it and was flagged for unmet requirements (graduation date, location and others). About 5.7k tokens in, 1.5k out, roughly 3 cents.
+- What I learned (in my own words):
+- Screenshot or clip: ![Send back and flag](media/send-back.png)
+- Commit: "Record fake-skill test and fix HTTP timeout"
