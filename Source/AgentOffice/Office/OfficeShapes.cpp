@@ -9,7 +9,8 @@ UStaticMeshComponent* AddShape(AActor* Owner, USceneComponent* Parent, EShape Sh
 {
 	const TCHAR* Path = Shape == EShape::Cube ? TEXT("/Engine/BasicShapes/Cube.Cube")
 		: Shape == EShape::Sphere ? TEXT("/Engine/BasicShapes/Sphere.Sphere")
-		: TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
+		: Shape == EShape::Cylinder ? TEXT("/Engine/BasicShapes/Cylinder.Cylinder")
+		: TEXT("/Engine/BasicShapes/Cone.Cone");
 
 	UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(Owner);
 	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Path));

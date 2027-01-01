@@ -49,7 +49,7 @@ void AGhostPawn::Place(float DeltaSeconds)
 	const float Alpha = FMath::SmoothStep(0.f, 1.f, Blend);
 	// High enough to see the whole building, tipped a little so it still looks 3D.
 	const FRotator Down(-72.f, 0.f, 0.f);
-	const FVector Above = FVector((OfficeLayout::HallFront + OfficeLayout::BackWall) / 2, 0.f, 0.f) - Down.Vector() * 2100.f;
+	const FVector Above = FVector((OfficeLayout::InspectorBack + OfficeLayout::BackWall) / 2, 0.f, 0.f) - Down.Vector() * 2700.f;
 	SetActorLocationAndRotation(FMath::Lerp(Roam, Above, Alpha),
 		FQuat::Slerp(Smoothed.Quaternion(), Down.Quaternion(), Alpha));
 	for (TActorIterator<AOfficeDirector> It(GetWorld()); It; ++It)

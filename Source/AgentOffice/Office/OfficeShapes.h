@@ -2,9 +2,11 @@
 
 #include "CoreMinimal.h"
 
+class AActor;
+class USceneComponent;
 class UStaticMeshComponent;
 
-enum class EShape : uint8 { Cube, Sphere, Cylinder };
+enum class EShape : uint8 { Cube, Sphere, Cylinder, Cone };
 
 /** Adds a coloured basic shape to an actor. Size is in cm. */
 UStaticMeshComponent* AddShape(AActor* Owner, USceneComponent* Parent, EShape Shape,

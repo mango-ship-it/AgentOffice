@@ -39,17 +39,23 @@ void AOfficeDirector::BuildRoom()
 		return AddShape(this, RootComponent, Shape, At, Size, Color);
 	};
 
-	// Floor and walls.
+	// Floor, walls and ceiling. The Inspector's office is a separate slab across the hall.
 	using namespace OfficeLayout;
-	const float MidX = (HallFront + BackWall) / 2;
-	Box(FVector(MidX, 0, -10), FVector(BackWall - HallFront + 40, SideWall * 2 + 40, 20), Pastel(226, 190, 150));
+	auto Slab = [&](float FromX, float ToX, float HalfY)
+	{
+		const float MidX = (FromX + ToX) / 2;
+		Box(FVector(MidX, 0, -10), FVector(ToX - FromX, HalfY * 2, 20), Pastel(226, 190, 150));
+		UStaticMeshComponent* Top = Box(FVector(MidX, 0, WallHeight + 5), FVector(ToX - FromX, HalfY * 2, 10), Pastel(250, 245, 250));
+		Top->SetCastShadow(false);
+		Ceiling.Add(Top);
+	};
+	Slab(HallFront - 10, BackWall + 20, SideWall + 20);
+	Slab(InspectorBack - 20, HallFront - 10, RoomWidth / 2 + 10);
 	for (const FBox& Wall : Walls())
 	{
-		const bool bInner = Wall.Min.X > HallFront && Wall.Max.X < BackWall + 10 && FMath::Abs(Wall.GetCenter().Y) < SideWall;
+		const bool bInner = FMath::Abs(Wall.GetCenter().Y) < SideWall && Wall.Max.X < BackWall && Wall.Min.X > InspectorBack;
 		Box(Wall.GetCenter(), Wall.GetSize(), bInner ? Pastel(245, 232, 225) : Pastel(215, 205, 245))->SetCastShadow(false);
 	}
-	Ceiling = Box(FVector(MidX, 0, WallHeight + 5), FVector(BackWall - HallFront + 40, SideWall * 2 + 40, 10), Pastel(250, 245, 250));
-	Ceiling->SetCastShadow(false);
 
 	// Each office: rug, window, plant, desk with a laptop and a mug, and a sign over the door.
 	const TCHAR* Names[] = { TEXT("Scout"), TEXT("Tailor"), TEXT("Editor"), TEXT("Inspector") };
@@ -57,30 +63,34 @@ void AOfficeDirector::BuildRoom()
 	for (int32 Room = 0; Room < RoomCount; ++Room)
 	{
 		const float Y = RoomY(Room);
-		Round(EShape::Cylinder, FVector(330, Y, 1), FVector(420, 500, 2), Rugs[Room]);
-		Box(FVector(697, Y, 230), FVector(6, 260, 160), FLinearColor::White);
-		Box(FVector(693, Y, 230), FVector(6, 236, 136), Pastel(160, 215, 255));
-		Box(FVector(689, Y, 230), FVector(6, 10, 136), FLinearColor::White);
+		const float Out = Away(Room);
+		const float Back = Room == OfficeLayout::Inspector ? InspectorBack : BackWall;
+		const FVector Table = Desk(Room);
+		Round(EShape::Cylinder, FVector(Table.X - Out * 35, Y, 1), FVector(420, 500, 2), Rugs[Room]);
+		Box(FVector(Back - Out * 3, Y, 230), FVector(6, 260, 160), FLinearColor::White);
+		Box(FVector(Back - Out * 7, Y, 230), FVector(6, 236, 136), Pastel(160, 215, 255));
+		Box(FVector(Back - Out * 11, Y, 230), FVector(6, 10, 136), FLinearColor::White);
 
-		const FVector Pot(610, Y + 250, 0);
+		const FVector Pot(Back - Out * 90, Y + 250, 0);
 		Round(EShape::Cylinder, Pot + FVector(0, 0, 30), FVector(65, 65, 60), Pastel(230, 140, 110));
 		Round(EShape::Sphere, Pot + FVector(0, 0, 90), FVector(90, 90, 80), Pastel(130, 200, 140));
 		Round(EShape::Sphere, Pot + FVector(15, -18, 135), FVector(55), Pastel(160, 220, 160));
 
-		const FVector Table = Desk(Room);
 		Box(Table + FVector(0, 0, 70), FVector(80, 170, 10), Pastel(250, 235, 215));
 		for (const float Side : { -1.f, 1.f })
 		{
 			Round(EShape::Cylinder, Table + FVector(0, Side * 72, 33), FVector(14, 14, 66), Pastel(200, 160, 130));
 		}
-		Box(Table + FVector(8, 0, 77), FVector(36, 50, 4), Pastel(180, 180, 200));
-		Box(Table + FVector(-12, 0, 94), FVector(4, 50, 34), Pastel(180, 180, 200));
+		Box(Table + FVector(Out * 8, 0, 77), FVector(36, 50, 4), Pastel(180, 180, 200));
+		Box(Table + FVector(-Out * 12, 0, 94), FVector(4, 50, 34), Pastel(180, 180, 200));
 		Round(EShape::Cylinder, Table + FVector(0, 58, 85), FVector(18, 18, 20), Pastel(255, 150, 165));
 
+		// A sign fixed flat on the wall above the door, facing the hall.
+		const float DoorX = Room == OfficeLayout::Inspector ? HallFront : 0.f;
 		USpeechBubble* Sign = NewObject<USpeechBubble>(this);
 		Sign->SetupAttachment(RootComponent);
-		Sign->SetRelativeLocation(FVector(-14, Y, 345));
-		Sign->SetRelativeRotation(FRotator(0, 180, 0));
+		Sign->SetRelativeLocation(FVector(DoorX - Out * 14, Y, 345));
+		Sign->SetRelativeRotation(FRotator(0, Out > 0 ? 180 : 0, 0));
 		Sign->bFixed = true;
 		Sign->RegisterComponent();
 		Sign->Say(FString::Printf(TEXT("%s's office"), Names[Room]));
@@ -96,7 +106,10 @@ void AOfficeDirector::BuildRoom()
 	Stamp->SetVisibility(false);
 	TrayLabel = NewObject<USpeechBubble>(this);
 	TrayLabel->SetupAttachment(RootComponent);
-	TrayLabel->SetRelativeLocation(TrayAt + FVector(-40, 0, 28));
+	TrayLabel->SetRelativeLocation(TrayAt + FVector(150, 200, 5));
+	TrayLabel->SetRelativeRotation(FRotator(90, 180, 0));
+	TrayLabel->bFixed = true;
+	TrayLabel->TextScale = 1.5f;
 	TrayLabel->RegisterComponent();
 	TrayLabel->Say(TEXT("Your inbox"));
 
@@ -125,7 +138,6 @@ void AOfficeDirector::BeginPlay()
 		AAgentCharacter* Agent = GetWorld()->SpawnActor<AAgentCharacter>(OfficeLayout::Home(Room), FRotator::ZeroRotator);
 		// Room order and look order match.
 		Agent->Dress(static_cast<EAgentLook>(Room));
-		Agent->Say(TEXT("z z z"));
 		Agents.Add(Agent);
 	}
 	Tailor = Agents[OfficeLayout::Tailor];
@@ -184,14 +196,18 @@ void AOfficeDirector::Replay()
 	Stamp->SetVisibility(false);
 	TrayFolder->SetVisibility(false);
 	TrayLabel->Say(TEXT("Your inbox"));
-	bOnRounds = false;
+	bReviewing = false;
+	RoundsRoom = 0;
 	RoundsWait = 0.f;
 	for (int32 Room = 0; Room < Agents.Num(); ++Room)
 	{
 		Agents[Room]->SetCarrying(false);
 		Agents[Room]->SetMood(EAgentMood::Idle);
 		Agents[Room]->Say(TEXT(""));
-		Agents[Room]->WalkTo(OfficeLayout::Home(Room));
+		if (Room != OfficeLayout::Inspector)
+		{
+			Agents[Room]->WalkTo(OfficeLayout::Home(Room));
+		}
 	}
 	Poll();
 }
@@ -225,7 +241,7 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 			Tailor->Say(TEXT("Done!"), Green);
 			Tailor->SetCarrying(true);
 			Tailor->WalkTo(OfficeLayout::Visit(OfficeLayout::Inspector));
-			Inspector->WalkTo(OfficeLayout::Home(OfficeLayout::Inspector));
+			StartReview();
 		});
 		Then(0.8f, [this]()
 		{
@@ -243,7 +259,7 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 	}
 	else if (Event.Agent == TEXT("Inspector") && Event.Action == TEXT("start"))
 	{
-		Then(0.f, [this]() { Inspector->WalkTo(OfficeLayout::Home(OfficeLayout::Inspector)); });
+		Then(0.f, [this]() { StartReview(); });
 		Then(0.f, [this]()
 		{
 			Inspector->SetMood(EAgentMood::Inspecting);
@@ -255,6 +271,7 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 	{
 		Then(0.f, [this]()
 		{
+			bReviewing = true;
 			Inspector->SetMood(EAgentMood::Inspecting);
 			Inspector->Say(TEXT("Hmm..."));
 			Tailor->Say(TEXT(""));
@@ -263,9 +280,7 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 		Then(0.3f, [this, Event]() { Inspector->Say(Event.Message, Red); });
 		Then(5.f, [this]()
 		{
-			Inspector->Say(TEXT(""));
-			Inspector->SetMood(EAgentMood::Idle);
-			Inspector->WalkTo(OfficeLayout::Home(OfficeLayout::Inspector));
+			EndReview();
 		});
 	}
 	else if (Event.Action == TEXT("pass") || Event.Action == TEXT("flagged"))
@@ -273,6 +288,7 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 		const bool bPass = Event.Action == TEXT("pass");
 		Then(0.f, [this]()
 		{
+			bReviewing = true;
 			Inspector->SetMood(EAgentMood::Idle);
 			Inspector->Say(TEXT(""));
 			Inspector->SetCarrying(true);
@@ -290,15 +306,14 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 		});
 		Then(6.f, [this]()
 		{
-			Inspector->Say(TEXT(""));
-			Inspector->SetMood(EAgentMood::Idle);
-			Inspector->WalkTo(OfficeLayout::Home(OfficeLayout::Inspector));
+			EndReview();
 		});
 	}
 	else if (Event.Action == TEXT("error"))
 	{
-		Then(0.f, [Agent, Event]()
+		Then(0.f, [this, Agent, Event]()
 		{
+			EndReview();
 			Agent->SetMood(EAgentMood::Idle);
 			Agent->Say(TEXT("Oh no! ") + Event.Message, Red);
 		});
@@ -310,49 +325,42 @@ void AOfficeDirector::DoRounds(float DeltaSeconds)
 {
 	if (Inspector->IsWalking())
 	{
+		RoundsWait = 0.f;
 		return;
 	}
+	// A short look, then on to the next office.
 	RoundsWait += DeltaSeconds;
-	if (RoundsWait < 5.f)
+	if (RoundsWait < 1.5f)
 	{
 		return;
 	}
 	RoundsWait = 0.f;
-	bOnRounds = true;
-
-	// Watch whoever is working; otherwise take the offices in turn.
-	int32 Room = INDEX_NONE;
-	for (int32 i = 0; i < Agents.Num(); ++i)
-	{
-		if (Agents[i] != Inspector && Agents[i]->GetMood() == EAgentMood::Typing)
-		{
-			Room = i;
-		}
-	}
-	if (Room == INDEX_NONE)
-	{
-		Room = RoundsRoom;
-		RoundsRoom = (RoundsRoom + 1) % OfficeLayout::Inspector;
-	}
 	Inspector->SetMood(EAgentMood::Inspecting);
-	Inspector->Say(TEXT(""));
-	Inspector->WalkTo(OfficeLayout::Visit(Room));
+	Inspector->WalkTo(OfficeLayout::Visit(RoundsRoom));
+	RoundsRoom = (RoundsRoom + 1) % OfficeLayout::Inspector;
 }
 
-void AOfficeDirector::StopRounds()
+void AOfficeDirector::StartReview()
 {
-	RoundsWait = 0.f;
-	if (bOnRounds)
-	{
-		bOnRounds = false;
-		Inspector->SetMood(EAgentMood::Idle);
-		Inspector->WalkTo(OfficeLayout::Home(OfficeLayout::Inspector));
-	}
+	bReviewing = true;
+	Inspector->SetMood(EAgentMood::Idle);
+	Inspector->Say(TEXT(""));
+	Inspector->WalkTo(OfficeLayout::Home(OfficeLayout::Inspector));
+}
+
+void AOfficeDirector::EndReview()
+{
+	bReviewing = false;
+	Inspector->SetMood(EAgentMood::Inspecting);
+	Inspector->Say(TEXT(""));
 }
 
 void AOfficeDirector::ShowCeiling(bool bShow)
 {
-	Ceiling->SetVisibility(bShow);
+	for (UStaticMeshComponent* Top : Ceiling)
+	{
+		Top->SetVisibility(bShow);
+	}
 }
 
 void AOfficeDirector::Tick(float DeltaSeconds)
@@ -366,15 +374,15 @@ void AOfficeDirector::Tick(float DeltaSeconds)
 		Poll();
 	}
 
-	if (Queue.Num() > 0 || Steps.Num() > 0)
+	if (!bReviewing)
 	{
-		StopRounds();
+		DoRounds(DeltaSeconds);
 	}
-	// Someone on rounds does not hold up the next event.
+	// A patrolling Inspector does not hold up the next event.
 	bool bBusy = false;
 	for (const AAgentCharacter* Agent : Agents)
 	{
-		bBusy |= Agent->IsWalking() && !(bOnRounds && Agent == Inspector);
+		bBusy |= Agent->IsWalking() && !(!bReviewing && Agent == Inspector);
 	}
 	if (!bBusy)
 	{
@@ -394,10 +402,6 @@ void AOfficeDirector::Tick(float DeltaSeconds)
 			const FOfficeEvent Event = Queue[0];
 			Queue.RemoveAt(0);
 			Act(Event);
-		}
-		else
-		{
-			DoRounds(DeltaSeconds);
 		}
 	}
 

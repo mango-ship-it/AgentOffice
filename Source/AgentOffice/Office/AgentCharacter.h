@@ -6,6 +6,7 @@
 
 class USpeechBubble;
 class UStaticMeshComponent;
+class UTextRenderComponent;
 
 enum class EAgentMood : uint8 { Idle, Typing, Inspecting, Happy };
 enum class EAgentLook : uint8 { Scout, Tailor, Editor, Inspector };
@@ -38,6 +39,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Eyes;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Hands;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Feet;
+	/** Up to three Z's that drift up while napping. */
+	UPROPERTY() TArray<TObjectPtr<UTextRenderComponent>> Zees;
 
 	EAgentMood Mood = EAgentMood::Idle;
 	TArray<FVector> Path;
@@ -49,4 +52,10 @@ private:
 	float WalkDuration = 0.f;
 	float Clock = 0.f;
 	float Bounce = 0.f;
+	/** Which way to face when standing still: toward the hall for the row of three, and for the Inspector. */
+	float IdleYaw = 180.f;
+	bool bSpeaking = false;
+	bool bNaps = true;
+
+	void Snooze();
 };

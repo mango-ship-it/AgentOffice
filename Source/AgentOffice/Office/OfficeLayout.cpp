@@ -59,23 +59,29 @@ const TArray<FBox>& OfficeLayout::Walls()
 	static const TArray<FBox> All = []()
 	{
 		TArray<FBox> Boxes;
-		// Outer walls.
-		Boxes.Add(Wall(HallFront - 20, -SideWall - 20, HallFront, SideWall + 20));
+		// Outer walls round the hall and the three offices.
 		Boxes.Add(Wall(BackWall, -SideWall - 20, BackWall + 20, SideWall + 20));
 		Boxes.Add(Wall(HallFront, -SideWall - 20, BackWall, -SideWall));
 		Boxes.Add(Wall(HallFront, SideWall, BackWall, SideWall + 20));
+		// The Inspector's office sticks out across the hall.
+		const float Half = RoomWidth / 2;
+		Boxes.Add(Wall(InspectorBack - 20, -Half - 10, InspectorBack, Half + 10));
+		Boxes.Add(Wall(InspectorBack, -Half - 10, HallFront, -Half + 10));
+		Boxes.Add(Wall(InspectorBack, Half - 10, HallFront, Half + 10));
+		Boxes.Add(Wall(HallFront - 10, -SideWall - 20, HallFront + 10, -DoorHalfWidth));
+		Boxes.Add(Wall(HallFront - 10, DoorHalfWidth, HallFront + 10, SideWall + 20));
+		Boxes.Add(Wall(HallFront - 10, -DoorHalfWidth, HallFront + 10, DoorHalfWidth, DoorHeight));
 		// Between neighbouring offices.
-		for (int32 Room = 1; Room < RoomCount; ++Room)
+		for (const float Y : { -Half, Half })
 		{
-			const float Y = -SideWall + RoomWidth * Room;
 			Boxes.Add(Wall(10, Y - 10, BackWall, Y + 10));
 		}
-		// Hall side: two pieces and a lintel around each doorway.
-		for (int32 Room = 0; Room < RoomCount; ++Room)
+		// Hall side of the three: two pieces and a lintel around each doorway.
+		for (int32 Room = Scout; Room <= Editor; ++Room)
 		{
 			const float Y = RoomY(Room);
-			Boxes.Add(Wall(-10, Y - RoomWidth / 2, 10, Y - DoorHalfWidth));
-			Boxes.Add(Wall(-10, Y + DoorHalfWidth, 10, Y + RoomWidth / 2));
+			Boxes.Add(Wall(-10, Y - Half, 10, Y - DoorHalfWidth));
+			Boxes.Add(Wall(-10, Y + DoorHalfWidth, 10, Y + Half));
 			Boxes.Add(Wall(-10, Y - DoorHalfWidth, 10, Y + DoorHalfWidth, DoorHeight));
 		}
 		return Boxes;
@@ -134,11 +140,11 @@ TArray<FVector> OfficeLayout::Route(const FVector& From, const FVector& To)
 		return { From, To };
 	}
 	// Breadth-first search over a floor grid, then cut the corners that are in clear sight.
-	const int32 NX = FMath::RoundToInt((BackWall - HallFront) / Cell) + 1;
+	const int32 NX = FMath::RoundToInt((BackWall - InspectorBack) / Cell) + 1;
 	const int32 NY = FMath::RoundToInt(SideWall * 2 / Cell) + 1;
 	auto Place = [NX](int32 Index)
 	{
-		return FVector(HallFront + Cell * (Index % NX), -SideWall + Cell * (Index / NX), 0.f);
+		return FVector(InspectorBack + Cell * (Index % NX), -SideWall + Cell * (Index / NX), 0.f);
 	};
 	auto Nearest = [&](const FVector& Point)
 	{

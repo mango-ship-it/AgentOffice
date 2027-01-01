@@ -18,6 +18,8 @@ public:
 
 	/** Signs stay flat on their wall instead of turning to the camera. */
 	bool bFixed = false;
+	/** Text size multiplier for fixed signs. */
+	float TextScale = 1.f;
 	/** Keeps the bubble's bottom edge this far above its anchor, on screen, so it never covers a name tag. */
 	float Lift = 0.f;
 

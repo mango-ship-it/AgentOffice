@@ -92,3 +92,13 @@
 - Screenshot or clip: ![Offices](media/offices.png) ![Rounds](media/rounds.png)
 - Next step: Try it in Play (V, walls, motion), then Week 3: the click panel.
 - Commit: "Add separate offices, character looks and Inspector rounds"
+
+## 2027-01-01: Inspector across the hall, archer Scout, animated Z's
+- Goal: Apply my feedback on the offices.
+- What I did: Asked for the Inspector's office centred across from the others, a constant patrol, a dark green archer hood with bow and arrow, fixed wall labels and animated Z's.
+- What Claude Code did: Moved the floor plan, made the Inspector patrol unless reviewing, redid the Scout, replaced the "z z z" bubble with up to three drifting Z's and fixed the inbox label in place. Both tests pass; checked with screenshots and a replay.
+- Problem and how it was fixed: The inbox label could not be read from overhead when mounted on a wall, so it is painted on the floor beside the tray.
+- What I learned (in my own words):
+- Screenshot or clip: ![New layout](media/inspector-across.png)
+- Next step: Try it in Play, then Week 3: the click panel.
+- Commit: "Move Inspector office, add patrol, archer Scout and animated Z's"

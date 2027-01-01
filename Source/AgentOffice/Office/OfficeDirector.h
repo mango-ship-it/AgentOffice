@@ -34,7 +34,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<AAgentCharacter>> Agents;
 	UPROPERTY() TObjectPtr<AAgentCharacter> Tailor;
 	UPROPERTY() TObjectPtr<AAgentCharacter> Inspector;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ceiling;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Ceiling;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Stamp;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> TrayFolder;
 	UPROPERTY() TObjectPtr<USpeechBubble> TrayLabel;
@@ -48,8 +48,8 @@ private:
 	float StampPop = 0.f;
 	bool bStamped = false;
 
-	/** Rounds: while nothing is happening the Inspector looks in on the other offices. */
-	bool bOnRounds = false;
+	/** The Inspector patrols the other offices except while reviewing. */
+	bool bReviewing = false;
 	int32 RoundsRoom = 0;
 	float RoundsWait = 0.f;
 
@@ -58,7 +58,8 @@ private:
 
 	void BuildRoom();
 	void DoRounds(float DeltaSeconds);
-	void StopRounds();
+	void StartReview();
+	void EndReview();
 	void Poll();
 	void Act(const FOfficeEvent& Event);
 	void Then(float Delay, TFunction<void()> Step);

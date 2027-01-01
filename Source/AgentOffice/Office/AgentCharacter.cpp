@@ -1,6 +1,10 @@
 #include "Office/AgentCharacter.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Office/OfficeLayout.h"
 #include "Office/OfficeShapes.h"
 #include "Office/SpeechBubble.h"
@@ -8,8 +12,6 @@
 namespace
 {
 	constexpr float WalkSpeed = 320.f;
-	// Characters face the hall when they are not walking.
-	const FRotator FaceFront(0.f, 180.f, 0.f);
 }
 
 AAgentCharacter::AAgentCharacter()
@@ -84,24 +86,44 @@ void AAgentCharacter::Dress(EAgentLook Look)
 	{
 	case EAgentLook::Scout:
 	{
-		const FLinearColor Cape = Pastel(215, 125, 55);
+		const FLinearColor Green = Pastel(55, 120, 70);
 		const FLinearColor Leather = Pastel(110, 70, 45);
-		// Hood up, short cape behind, three tufts of fringe peeking out.
-		Ball(Visual, FVector(-14, 0, 136), FVector(92, 108, 100), Cape);
-		for (const float Side : { -1.f, 0.f, 1.f })
+		const FLinearColor Wood = Pastel(160, 105, 60);
+		// Archer's hood, up: shell, rim round the face, and a pointed tip falling back.
+		Ball(Visual, FVector(-14, 0, 136), FVector(92, 108, 100), Green);
+		for (int32 Angle = -115; Angle <= 115; Angle += 4)
 		{
-			Ball(Visual, FVector(33, Side * 15, 156 - FMath::Abs(Side) * 3), FVector(14, 20, 15), Leather);
+			const float Turn = FMath::DegreesToRadians(float(Angle));
+			Ball(Visual, FVector(15 + 6 * FMath::Cos(Turn), 48 * FMath::Sin(Turn), 130 + 44 * FMath::Cos(Turn)), FVector(24), Green);
 		}
-		Ball(Visual, FVector(-26, 0, 74), FVector(44, 104, 68), Cape);
+		Part(EShape::Cone, FVector(-42, 0, 180), FVector(46, 52, 52), Green, FRotator(55, 0, 0));
+		// Short cape, clasp and harness straps.
+		Ball(Visual, FVector(-26, 0, 74), FVector(44, 104, 68), Green);
 		Ball(Visual, FVector(30, 0, 90), FVector(14, 20, 12), Pastel(240, 200, 90));
 		for (const float Side : { -1.f, 1.f })
 		{
 			Part(EShape::Cube, FVector(35, Side * 13, 64), FVector(4, 8, 52), Leather, FRotator(0, 0, Side * 20.f));
 		}
 		Part(EShape::Cube, FVector(35, 0, 46), FVector(5, 52, 8), Leather);
-		// Side gear: a canteen on one hip, a rolled map on the other.
-		Part(EShape::Cylinder, FVector(6, -43, 42), FVector(28, 14, 28), Pastel(120, 160, 140));
-		Part(EShape::Cylinder, FVector(0, 43, 44), FVector(15, 15, 52), Pastel(250, 240, 210), Facing);
+		// A bow hanging at one side: curved limbs and a straight string.
+		auto Rod = [&](const FVector& A, const FVector& B, float Thick, const FLinearColor& Color)
+		{
+			Part(EShape::Cylinder, (A + B) / 2, FVector(Thick, Thick, FVector::Dist(A, B) + 2), Color,
+				FRotationMatrix::MakeFromZ(B - A).Rotator());
+		};
+		auto Limb = [](float S) { return FVector(14, -46 - 26 * (1 - S * S), 58 + 48 * S); };
+		for (int32 i = 0; i < 8; ++i)
+		{
+			Rod(Limb(-1 + i * 0.25f), Limb(-0.75f + i * 0.25f), 6, Wood);
+		}
+		Rod(Limb(-1), Limb(1), 2, Pastel(245, 240, 225));
+		// An arrow beside it, head down.
+		Rod(FVector(20, -54, 20), FVector(20, -54, 100), 4, Pastel(215, 180, 120));
+		Part(EShape::Cone, FVector(20, -54, 14), FVector(13, 13, 18), Pastel(150, 155, 170), FRotator(180, 0, 0));
+		for (const float Side : { -1.f, 1.f })
+		{
+			Part(EShape::Cube, FVector(20, -54 + Side * 5, 96), FVector(2, 8, 20), Pastel(230, 90, 80), FRotator(0, 0, -Side * 15.f));
+		}
 		break;
 	}
 	case EAgentLook::Tailor:
@@ -194,7 +216,25 @@ void AAgentCharacter::Dress(EAgentLook Look)
 	NameTag->RegisterComponent();
 	NameTag->Say(Name);
 
-	SetActorRotation(FaceFront);
+	// The Inspector never naps: he is reviewing or on patrol.
+	bNaps = !bShadow;
+	IdleYaw = bShadow ? 0.f : 180.f;
+	for (int32 i = 0; bNaps && i < 3; ++i)
+	{
+		UTextRenderComponent* Zee = NewObject<UTextRenderComponent>(this);
+		Zee->SetupAttachment(RootComponent);
+		Zee->SetHorizontalAlignment(EHTA_Center);
+		Zee->SetVerticalAlignment(EVRTA_TextCenter);
+		Zee->SetText(FText::FromString(TEXT("z")));
+		Zee->SetTextRenderColor(FColor(70, 40, 120));
+		Zee->SetWorldSize(40.f);
+		Zee->SetCastShadow(false);
+		Zee->SetVisibility(false);
+		Zee->RegisterComponent();
+		Zees.Add(Zee);
+	}
+
+	SetActorRotation(FRotator(0.f, IdleYaw, 0.f));
 	Clock = FMath::FRandRange(0.f, 5.f);
 }
 
@@ -217,7 +257,33 @@ void AAgentCharacter::SetCarrying(bool bCarrying)
 
 void AAgentCharacter::Say(const FString& Message, const FColor& Color)
 {
+	bSpeaking = !Message.IsEmpty();
 	Bubble->Say(Message, Color);
+}
+
+void AAgentCharacter::Snooze()
+{
+	const bool bAsleep = bNaps && Mood == EAgentMood::Idle && !IsWalking() && !bSpeaking && !Folder->IsVisible();
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const APlayerCameraManager* Camera = Player ? Player->PlayerCameraManager.Get() : nullptr;
+	for (int32 i = 0; i < Zees.Num(); ++i)
+	{
+		Zees[i]->SetVisibility(bAsleep && Camera);
+		if (!bAsleep || !Camera)
+		{
+			continue;
+		}
+		// Each Z appears by the head, grows while floating up, shrinks away and starts over.
+		const float Life = FMath::Frac(Clock / 2.4f + i / 3.f);
+		const FRotationMatrix Screen(Camera->GetCameraRotation());
+		const FVector Start = GetActorLocation() + FVector(0, 0, 175);
+		const FVector Right = Screen.GetUnitAxis(EAxis::Y);
+		const FVector Up = Screen.GetUnitAxis(EAxis::Z);
+		Zees[i]->SetWorldLocation(Start + Right * (55 + 35 * Life + 8 * FMath::Sin(Life * 2 * PI)) + Up * (100 * Life));
+		Zees[i]->SetWorldRotation((-Screen.GetUnitAxis(EAxis::X)).Rotation());
+		const float Far = FMath::Clamp(FVector::Dist(Camera->GetCameraLocation(), Start) / 900.f, 1.f, 1.8f);
+		Zees[i]->SetWorldScale3D(FVector(FMath::Sin(Life * PI) * (0.6f + 0.6f * Life) * Far));
+	}
 }
 
 void AAgentCharacter::Tick(float DeltaSeconds)
@@ -225,7 +291,9 @@ void AAgentCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	Clock += DeltaSeconds;
 
-	FRotator Facing = FaceFront;
+	Snooze();
+
+	FRotator Facing(0.f, IdleYaw, 0.f);
 	const bool bWalking = IsWalking();
 	if (bWalking)
 	{

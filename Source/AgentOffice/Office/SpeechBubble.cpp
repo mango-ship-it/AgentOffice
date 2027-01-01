@@ -93,7 +93,7 @@ void USpeechBubble::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	}
 	if (bFixed)
 	{
-		SetWorldScale3D(FVector(Pop));
+		SetWorldScale3D(FVector(Pop * TextScale));
 		return;
 	}
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();

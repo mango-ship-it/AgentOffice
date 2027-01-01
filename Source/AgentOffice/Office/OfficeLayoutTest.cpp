@@ -44,7 +44,9 @@ bool FOfficeWallsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("camera stops at a wall"), Slide(FVector(-200, Y + 250, 200), FVector(600, 0, 0), 25).X < -30);
 	TestTrue(TEXT("camera goes through a doorway"), Slide(FVector(-200, Y, 200), FVector(400, 0, 0), 25).X > 190);
 	TestTrue(TEXT("camera stops at the lintel"), Slide(FVector(-200, Y, 340), FVector(400, 0, 0), 25).X < -30);
-	TestTrue(TEXT("camera cannot leave the building"), Slide(FVector(-200, 0, 200), FVector(-2000, 0, 0), 25).X > HallFront);
+	TestTrue(TEXT("camera enters the Inspector's office"), Slide(FVector(-200, 0, 200), FVector(-600, 0, 0), 25).X < -750);
+	TestTrue(TEXT("camera cannot leave by the hall"), Slide(FVector(-200, -700, 200), FVector(-2000, 0, 0), 25).X > HallFront);
+	TestTrue(TEXT("camera cannot leave by the Inspector's office"), Slide(FVector(-800, 0, 200), FVector(-2000, 0, 0), 25).X > InspectorBack);
 	return true;
 }
 

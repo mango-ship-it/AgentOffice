@@ -99,7 +99,7 @@ Keep the profile, records and API key outside the project folder, never in the r
 
 Each agent has its own office, and you can view the building from overhead or go inside.
 
-- **Offices:** one each for Scout, Tailor, Editor and Inspector (and Filler when it is built), joined by doorways you and the agents can walk through. Scout and Editor get their offices and looks now and stay idle until their agents exist.
+- **Offices:** Scout, Tailor and Editor in a row, with the Inspector's centred across the hall from them (Filler's comes when it is built), joined by doorways you and the agents can walk through. Scout and Editor get their offices and looks now and stay idle until their agents exist.
 - **Camera:** free roam with smooth starts and stops (mouse to look, WASD to move, Space to rise, Left Shift to descend), plus a key that switches to an overhead view of the whole building and back. You cannot pass through walls.
 - **Feel:** cute, bubbly characters, and everything moves smoothly.
 
@@ -109,7 +109,7 @@ All looks are original designs: no copied characters, uniforms or logos.
 
 | Agent | Look |
 | --- | --- |
-| Scout | Expedition scout: hooded short cape, harness straps, side gear |
+| Scout | Archer scout: dark green hood (worn up) and short cape, harness straps, bow and arrow at the side |
 | Tailor | Sophisticated fashion designer with a monocle |
 | Editor | Cool nerd with glasses |
 | Inspector | Trench coat and hat, shadow-black face showing only mean-looking green eyes |
@@ -117,7 +117,7 @@ All looks are original designs: no copied characters, uniforms or logos.
 
 ### Inspector rounds
 
-The Inspector has an office but roams the building, checking that the other agents are doing their jobs correctly while they work. The final check of the whole application happens in the Inspector's office.
+The Inspector only sits at its desk while reviewing. The rest of the time it patrols, checking on the other agents. The final check of the whole application happens in the Inspector's office.
 
 | Event from the log | What you see |
 | --- | --- |
@@ -126,7 +126,7 @@ The Inspector has an office but roams the building, checking that the other agen
 | Inspector reviews | Walks over with a magnifying glass |
 | Send back | Red speech bubble with the reason |
 | Pass | Green stamp, folder goes to your inbox tray |
-| Nothing to do | Naps or sips coffee |
+| Nothing to do | Naps with drifting Z's (the Inspector patrols instead) |
 
 Click an agent to open a panel with its current task, recent events and latest output. Build with colored boxes first, then swap in character models.
 
