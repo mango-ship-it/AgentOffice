@@ -109,7 +109,24 @@ void FLlmClient::Send(const FLlmRequest& Params, TFunction<void(const FLlmResult
 
 	const TSharedRef<FJsonObject> Message = MakeShared<FJsonObject>();
 	Message->SetStringField(TEXT("role"), TEXT("user"));
-	Message->SetStringField(TEXT("content"), Params.Prompt);
+	if (Params.PdfBase64.IsEmpty())
+	{
+		Message->SetStringField(TEXT("content"), Params.Prompt);
+	}
+	else
+	{
+		const TSharedRef<FJsonObject> Source = MakeShared<FJsonObject>();
+		Source->SetStringField(TEXT("type"), TEXT("base64"));
+		Source->SetStringField(TEXT("media_type"), TEXT("application/pdf"));
+		Source->SetStringField(TEXT("data"), Params.PdfBase64);
+		const TSharedRef<FJsonObject> Document = MakeShared<FJsonObject>();
+		Document->SetStringField(TEXT("type"), TEXT("document"));
+		Document->SetObjectField(TEXT("source"), Source);
+		const TSharedRef<FJsonObject> Text = MakeShared<FJsonObject>();
+		Text->SetStringField(TEXT("type"), TEXT("text"));
+		Text->SetStringField(TEXT("text"), Params.Prompt);
+		Message->SetArrayField(TEXT("content"), { MakeShared<FJsonValueObject>(Document), MakeShared<FJsonValueObject>(Text) });
+	}
 
 	const TSharedRef<FJsonObject> OutputConfig = MakeShared<FJsonObject>();
 	OutputConfig->SetStringField(TEXT("effort"), Params.Effort);

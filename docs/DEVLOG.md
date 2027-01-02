@@ -172,3 +172,14 @@
 - Screenshot or clip: ![Tailor](media/kaykit-tailor.png) ![Office](media/kaykit-office.png)
 - Next step: Try it in Play (R replays for free), then sound and office detail.
 - Commit: "Use KayKit models and animations for the agents"
+
+## 2027-01-01: walk-up controls, bulletin board, inbox and form filling
+- Goal: Make the office something you use: walk up and press E, set up from a board, and submit from an inbox.
+- What I did: Described the interaction, board, cleaner panels, a Scout that stays stocked and a Submit button that fills the real form.
+- What Claude Code did: Added the glow and prompt, card-style panels, the bulletin board with resume import, automatic top-up with a daily limit, the inbox and Tools/filler (Chrome, no packages, never presses Submit). Built and tested in a copy of the project; all four tests pass and screenshots were checked.
+- Problem and how it was fixed: A new resume would have left old drafts in the inbox, so they are now rewritten and the filler refuses a mismatched name. The places field mixed search fragments with where I would work; it now shows only the latter.
+- Not checked yet: clicking through in Play, a real PDF upload, automatic top-up with live model calls, and filling a real Greenhouse form (only a local test form).
+- What I learned (in my own words):
+- Screenshot or clip: ![Prompt](media/prompt.png) ![Board](media/board.png) ![Inbox](media/inbox.png)
+- Next step: Try it in Play with my own resume, then fix what feels off. Sound and notifications are still to do.
+- Commit: "Add walk-up controls, bulletin board, inbox and form filling"

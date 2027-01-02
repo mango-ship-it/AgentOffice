@@ -6,6 +6,8 @@
 #include "Agents/ScoutAgent.h"
 #include "Agents/TailorAgent.h"
 #include "Data/EventLog.h"
+#include "Data/Jobs.h"
+#include "Data/Settings.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -16,6 +18,10 @@ namespace
 {
 	constexpr int32 MaxSendBacks = 2;
 	bool bRunning = false;
+	/** When KeepStocked looks again, in app seconds. */
+	double NextCheck = 10.;
+	/** Wait this long after a search that found nothing, or a failure. */
+	constexpr double Rest = 30 * 60.;
 
 	struct FRun
 	{
@@ -75,6 +81,12 @@ namespace
 		const FString Path = FPaths::Combine(FEventLog::DataDir(),
 			FString::Printf(TEXT("resume_%s_%s.txt"), *Run->JobId, *Verdict));
 		FFileHelper::SaveStringToFile(Resume + FEditorAgent::RenderAnswers(Edited), *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+		if (const TSharedPtr<FJsonObject> Job = Jobs::Find(Run->JobId))
+		{
+			Job->SetStringField(TEXT("status"), Verdict);
+			Job->SetStringField(TEXT("resume_file"), Path);
+			Jobs::Put(Job.ToSharedRef());
+		}
 		FEventLog::Event(TEXT("Pipeline"), Run->JobId, TEXT("done"), TEXT("Resume saved to ") + Path);
 		bRunning = false;
 		Run->OnDone(Verdict);
@@ -195,18 +207,18 @@ namespace
 	}
 
 	/** One job at a time, so the log reads in order. */
-	void Apply(TSharedRef<TArray<TSharedPtr<FJsonObject>>> Jobs, int32 Index)
+	void Apply(TSharedRef<TArray<TSharedPtr<FJsonObject>>> Queue, int32 Index)
 	{
-		if (Index >= Jobs->Num() || !Start((*Jobs)[Index], false, [Jobs, Index](const FString& Verdict)
+		if (Index >= Queue->Num() || !Start((*Queue)[Index], false, [Queue, Index](const FString& Verdict)
 			{
-				(*Jobs)[Index]->SetStringField(TEXT("status"), Verdict);
-				TArray<TSharedPtr<FJsonValue>> Values;
-				for (const TSharedPtr<FJsonObject>& Job : *Jobs)
+				if (Verdict == TEXT("error"))
 				{
-					Values.Add(MakeShared<FJsonValueObject>(Job));
+					Jobs::SetStatus((*Queue)[Index]->GetStringField(TEXT("id")), Verdict);
+					NextCheck = FPlatformTime::Seconds() + Rest;
+					Done();
+					return;
 				}
-				FEventLog::SaveArray(TEXT("jobs.json"), Values);
-				Apply(Jobs, Index + 1);
+				Apply(Queue, Index + 1);
 			}))
 		{
 			Done();
@@ -219,7 +231,7 @@ void FPipeline::Run(bool bPlantFakeSkill)
 	Start(FEventLog::Load(TEXT("job.json")), bPlantFakeSkill, [](const FString&) { Done(); });
 }
 
-void FPipeline::Hunt()
+void FPipeline::Hunt(int32 Count)
 {
 	if (bRunning)
 	{
@@ -227,17 +239,71 @@ void FPipeline::Hunt()
 		return;
 	}
 	bRunning = true;
-	FScoutAgent::Find([](const TArray<TSharedPtr<FJsonObject>>& Jobs)
+	FScoutAgent::Find(Count, [](const TArray<TSharedPtr<FJsonObject>>& Found)
 	{
 		bRunning = false;
-		Apply(MakeShared<TArray<TSharedPtr<FJsonObject>>>(Jobs), 0);
+		if (Found.Num() == 0)
+		{
+			NextCheck = FPlatformTime::Seconds() + Rest;
+		}
+		Apply(MakeShared<TArray<TSharedPtr<FJsonObject>>>(Found), 0);
 	});
+}
+
+void FPipeline::Wake()
+{
+	NextCheck = 0.;
+}
+
+void FPipeline::KeepStocked()
+{
+	if (bRunning || FPlatformTime::Seconds() < NextCheck)
+	{
+		return;
+	}
+	NextCheck = FPlatformTime::Seconds() + 30.;
+	const FSettings Settings = FSettings::Load();
+	if (!Settings.bSetUp || !Settings.bKeepSearching || !FEventLog::Load(TEXT("profile.json")).IsValid())
+	{
+		return;
+	}
+	const FString Today = FDateTime::Now().ToString(TEXT("%Y-%m-%d"));
+	int32 Ready = 0, AddedToday = 0;
+	TSharedRef<TArray<TSharedPtr<FJsonObject>>> Waiting = MakeShared<TArray<TSharedPtr<FJsonObject>>>();
+	for (const TSharedPtr<FJsonObject>& Job : Jobs::Load())
+	{
+		const TSharedRef<FJsonObject> Ref = Job.ToSharedRef();
+		Ready += Jobs::IsReady(Ref) ? 1 : 0;
+		FString Added;
+		AddedToday += Job->TryGetStringField(TEXT("added"), Added) && Added == Today && Jobs::Status(Ref) != TEXT("skipped") ? 1 : 0;
+		if (Jobs::Status(Ref) == TEXT("new"))
+		{
+			Waiting->Add(Job);
+		}
+	}
+	const int32 Need = Settings.Ready - Ready;
+	if (Need <= 0)
+	{
+		return;
+	}
+	// Finish jobs already found before paying to find more.
+	if (Waiting->Num() > 0)
+	{
+		Waiting->SetNum(FMath::Min(Waiting->Num(), Need));
+		Apply(Waiting, 0);
+		return;
+	}
+	const int32 Room = Settings.DailyLimit - AddedToday;
+	if (Room > 0)
+	{
+		Hunt(FMath::Min(Need, Room));
+	}
 }
 
 static FAutoConsoleCommand HuntCommand(
 	TEXT("AgentOffice.Hunt"),
-	TEXT("Scout finds internships, then Tailor and Inspector work through each one."),
-	FConsoleCommandDelegate::CreateStatic(&FPipeline::Hunt));
+	TEXT("Scout finds new internships, then the other agents work through each one."),
+	FConsoleCommandDelegate::CreateLambda([]() { FPipeline::Hunt(3); }));
 
 // Type AgentOffice.Run (or AgentOffice.Run plant) in the editor's Cmd box.
 static FAutoConsoleCommand RunPipelineCommand(

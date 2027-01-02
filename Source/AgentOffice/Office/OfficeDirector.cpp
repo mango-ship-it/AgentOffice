@@ -13,6 +13,8 @@
 #include "Office/OfficeLayout.h"
 #include "Office/OfficeShapes.h"
 #include "Office/SpeechBubble.h"
+#include "Pipeline/Filler.h"
+#include "Pipeline/Pipeline.h"
 #include "UnrealClient.h"
 
 namespace
@@ -98,8 +100,8 @@ void AOfficeDirector::BuildRoom()
 
 	// Your inbox tray.
 	const FVector TrayAt = OfficeLayout::Tray;
-	Round(EShape::Cylinder, Tray + FVector(0, 0, 30), FVector(30, 30, 60), Pastel(200, 160, 130));
-	Box(TrayAt + FVector(0, 0, 64), FVector(60, 80, 8), Pastel(150, 110, 200));
+	TrayParts.Add(Round(EShape::Cylinder, Tray + FVector(0, 0, 30), FVector(30, 30, 60), Pastel(200, 160, 130)));
+	TrayParts.Add(Box(TrayAt + FVector(0, 0, 64), FVector(60, 80, 8), Pastel(150, 110, 200)));
 	TrayFolder = Box(TrayAt + FVector(0, 0, 72), FVector(44, 60, 8), Pastel(255, 214, 110));
 	TrayFolder->SetVisibility(false);
 	Stamp = Round(EShape::Cylinder, Tray + FVector(0, 0, 78), FVector(34, 34, 4), Pastel(110, 210, 140));
@@ -112,6 +114,36 @@ void AOfficeDirector::BuildRoom()
 	TrayLabel->TextScale = 1.5f;
 	TrayLabel->RegisterComponent();
 	TrayLabel->Say(TEXT("Your inbox"));
+
+	// Your bulletin board: a cork board on two legs with pinned notes.
+	{
+		const FVector At = OfficeLayout::Board;
+		auto Pin = [&](const FVector& Offset, const FVector& Size, const FLinearColor& Color)
+		{
+			BoardParts.Add(Box(At + Offset, Size, Color));
+		};
+		Pin(FVector(0, 0, 165), FVector(260, 14, 160), Pastel(150, 100, 70));
+		Pin(FVector(0, 6, 165), FVector(240, 6, 140), Pastel(215, 165, 110));
+		for (const float Side : { -1.f, 1.f })
+		{
+			Pin(FVector(Side * 105, 0, 45), FVector(12, 12, 90), Pastel(150, 100, 70));
+		}
+		const FLinearColor Notes[] = { Pastel(255, 245, 150), Pastel(255, 190, 210), Pastel(185, 230, 255), Pastel(245, 245, 245) };
+		const FVector2D Spots[] = { { -75, 190 }, { 5, 150 }, { 75, 195 }, { -50, 135 } };
+		for (int32 i = 0; i < 4; ++i)
+		{
+			Pin(FVector(Spots[i].X, 11, Spots[i].Y), FVector(55, 3, 45), Notes[i]);
+			Pin(FVector(Spots[i].X, 14, Spots[i].Y + 17), FVector(8, 5, 8), Pastel(230, 80, 90));
+		}
+		USpeechBubble* Label = NewObject<USpeechBubble>(this);
+		Label->SetupAttachment(RootComponent);
+		Label->SetRelativeLocation(At + FVector(0, 12, 280));
+		Label->SetRelativeRotation(FRotator(0, 90, 0));
+		Label->bFixed = true;
+		Label->RegisterComponent();
+		Label->Say(TEXT("Your board"));
+	}
+	Glow = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Office/M_Glow.M_Glow"));
 
 	// Soft sunlight plus a fill light so shadows stay gentle.
 	for (const bool bKey : { true, false })
@@ -337,6 +369,24 @@ void AOfficeDirector::Act(const FOfficeEvent& Event)
 		});
 		Then(2.5f, []() {});
 	}
+	else if (Event.Action == TEXT("fill"))
+	{
+		Then(0.f, [this]() { StartReview(); });
+		Then(0.f, [this]()
+		{
+			Inspector->SetMood(EAgentMood::Typing);
+			Inspector->Say(TEXT("Filling in the form..."));
+		});
+	}
+	else if (Event.Action == TEXT("filled"))
+	{
+		Then(0.f, [this]()
+		{
+			Inspector->SetMood(EAgentMood::Happy);
+			Inspector->Say(TEXT("Filled. You press Submit."), Green);
+		});
+		Then(4.f, [this]() { EndReview(); });
+	}
 	else if (Event.Action == TEXT("send_back"))
 	{
 		Then(0.f, [this]()
@@ -433,6 +483,91 @@ void AOfficeDirector::ShowCeiling(bool bShow)
 	}
 }
 
+int32 AOfficeDirector::Nearby(const FVector& Eye, const FVector& Forward) const
+{
+	constexpr float Reach = 320.f;
+	int32 Best = INDEX_NONE;
+	float BestScore = 0.f;
+	const FVector Ahead = Forward.GetSafeNormal2D();
+	for (int32 Thing = 0; Thing <= InboxThing; ++Thing)
+	{
+		const FVector At = Thing == BoardThing ? OfficeLayout::Board
+			: Thing == InboxThing ? OfficeLayout::Tray : Agents[Thing]->GetActorLocation();
+		const FVector To = (At - Eye) * FVector(1, 1, 0);
+		const float Distance = To.Size();
+		const float Facing = FVector::DotProduct(Ahead, To.GetSafeNormal());
+		// Closer than the reach, roughly in front, and not behind a wall.
+		bool bClear = Distance < Reach && (Facing > 0.5f || Distance < 90.f);
+		for (float Step = 30.f; bClear && Step < Distance - 60.f; Step += 20.f)
+		{
+			bClear = !OfficeLayout::HitsWall(FVector(Eye.X, Eye.Y, 100.f) + To.GetSafeNormal() * Step, 5.f);
+		}
+		const float Score = bClear ? Facing + (Reach - Distance) / Reach : 0.f;
+		if (Score > BestScore)
+		{
+			BestScore = Score;
+			Best = Thing;
+		}
+	}
+	return Best;
+}
+
+int32 AOfficeDirector::Hovered(const FVector& Eye, const FVector& Direction) const
+{
+	const FVector End = Eye + Direction * 20000.f;
+	auto Hits = [&](const FVector& Centre, const FVector& Half)
+	{
+		return FMath::LineBoxIntersection(FBox(Centre - Half, Centre + Half), Eye, End, End - Eye);
+	};
+	if (Hits(OfficeLayout::Board + FVector(0, 0, 150), FVector(140, 40, 110)))
+	{
+		return BoardThing;
+	}
+	if (Hits(OfficeLayout::Tray + FVector(0, 0, 50), FVector(50, 60, 50)))
+	{
+		return InboxThing;
+	}
+	return AgentAt(Eye, Direction);
+}
+
+void AOfficeDirector::Highlight(int32 Thing)
+{
+	if (Thing == Glowing)
+	{
+		return;
+	}
+	auto Paint = [this](int32 Which, UMaterialInterface* Material)
+	{
+		if (Agents.IsValidIndex(Which))
+		{
+			Agents[Which]->SetGlow(Material);
+		}
+		else if (Which == BoardThing || Which == InboxThing)
+		{
+			for (UStaticMeshComponent* Part : Which == BoardThing ? BoardParts : TrayParts)
+			{
+				Part->SetOverlayMaterial(Material);
+			}
+		}
+	};
+	Paint(Glowing, nullptr);
+	Paint(Thing, Glow);
+	Glowing = Thing;
+}
+
+FVector AOfficeDirector::PromptSpot(int32 Thing) const
+{
+	return Thing == BoardThing ? OfficeLayout::Board + FVector(0, 0, 120)
+		: Thing == InboxThing ? OfficeLayout::Tray + FVector(0, 0, 130)
+		: Agents[Thing]->GetActorLocation() + FVector(0, 0, 45);
+}
+
+FString AOfficeDirector::PromptText(int32 Thing) const
+{
+	return Thing == BoardThing ? FString(TEXT("Your board")) : Thing == InboxThing ? FString(TEXT("Your inbox"))
+		: FString(Names[Thing]);
+}
+
 int32 AOfficeDirector::AgentAt(const FVector& Eye, const FVector& Direction) const
 {
 	TArray<FVector> Bodies;
@@ -443,8 +578,12 @@ int32 AOfficeDirector::AgentAt(const FVector& Eye, const FVector& Direction) con
 	return OfficeLayout::Pick(Eye, Direction, Bodies);
 }
 
-FAgentReport AOfficeDirector::Report(int32 Index) const
+FPanelContent AOfficeDirector::Report(int32 Index) const
 {
+	if (Index == InboxThing)
+	{
+		return FPanelContent::ForInbox(FEventLog::LoadArray(TEXT("drafts.json")), FEventLog::LoadArray(TEXT("jobs.json")));
+	}
 	const AAgentCharacter* Agent = Agents[Index];
 	FString Task = TEXT("Napping");
 	if (Index == OfficeLayout::Inspector)
@@ -460,7 +599,7 @@ FAgentReport AOfficeDirector::Report(int32 Index) const
 	{
 		Task = TEXT("On the move");
 	}
-	return FAgentReport::Make(Names[Index], Task, FEventLog::LoadArray(TEXT("events.json")),
+	return FPanelContent::ForAgent(Names[Index], Task, FEventLog::LoadArray(TEXT("events.json")),
 		FEventLog::LoadArray(TEXT("drafts.json")), FEventLog::LoadArray(TEXT("jobs.json")));
 }
 
@@ -473,6 +612,12 @@ void AOfficeDirector::Tick(float DeltaSeconds)
 	{
 		PollTime = 0.f;
 		Poll();
+		FFiller::Poll();
+		// Automated screenshot runs never spend money.
+		if (ShotTimes.Num() == 0)
+		{
+			FPipeline::KeepStocked();
+		}
 	}
 
 	if (!bReviewing)

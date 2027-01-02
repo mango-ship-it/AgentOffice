@@ -176,9 +176,17 @@ The full app takes winter break plus spring semester, and each phase ends with s
 - [ ] Add sound and more detail to the offices
 - [ ] Add notifications when an application is ready
 
+### Walk-up controls, board and inbox (asked for in January)
+
+- [x] Glow and "press E" prompt when close, smaller on hover from overhead
+- [x] Reorganized agent panels
+- [x] Bulletin board: resume upload, what you want, how many to keep ready
+- [x] Scout keeps applications ready while the office is open
+- [x] Inbox whose Submit has the Inspector fill the form; you press the final button
+
 ### April: Filler
 
-- [ ] Fill one kind of application form and stop before submit
+- [x] Fill one kind of application form and stop before submit (done by the Inspector; tried on a test form only)
 - [ ] Have the Inspector check the filled form
 
 ### May: release

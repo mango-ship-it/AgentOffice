@@ -259,6 +259,15 @@ void AAgentCharacter::Dress(EAgentLook Look)
 	Clock = FMath::FRandRange(0.f, 5.f);
 }
 
+void AAgentCharacter::SetGlow(UMaterialInterface* Glow)
+{
+	TInlineComponentArray<UMeshComponent*> Meshes(this);
+	for (UMeshComponent* Mesh : Meshes)
+	{
+		Mesh->SetOverlayMaterial(Glow);
+	}
+}
+
 void AAgentCharacter::WalkTo(const FVector& Target)
 {
 	Path = OfficeLayout::Route(GetActorLocation(), Target);

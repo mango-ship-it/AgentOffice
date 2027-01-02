@@ -16,8 +16,10 @@ struct FListing
 class FScoutAgent
 {
 public:
-	/** Saves up to "count" jobs to jobs.json and hands them back. */
-	static void Find(TFunction<void(const TArray<TSharedPtr<FJsonObject>>&)> OnDone);
+	/** Adds up to Count jobs you haven't seen to jobs.json and hands them back. */
+	static void Find(int32 Count, TFunction<void(const TArray<TSharedPtr<FJsonObject>>&)> OnDone);
+	/** criteria.json, written with defaults the first time. */
+	static TSharedRef<FJsonObject> Criteria();
 
 	/** Internships that match the criteria, best first, one per company before any repeats. */
 	static TArray<FListing> Rank(const TArray<FListing>& Listings, const TSharedRef<FJsonObject>& Criteria,

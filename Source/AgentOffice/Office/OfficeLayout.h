@@ -27,6 +27,8 @@ namespace OfficeLayout
 	inline FVector Desk(int32 Room) { return FVector(Room == Inspector ? -865.f : 365.f, RoomY(Room), 0.f); }
 	const FVector Tray(-390.f, 480.f, 0.f);
 	const FVector TrayStand(-280.f, 480.f, 0.f);
+	/** Your bulletin board, on the left as you face the three offices. */
+	const FVector Board(-250.f, -SideWall + 30.f, 0.f);
 
 	const TArray<FBox>& Walls();
 	/** True if a sphere at Point touches a wall. */

@@ -2,36 +2,31 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-#include "Dom/JsonValue.h"
+#include "UI/PanelContent.h"
 #include "TaskPanel.generated.h"
 
 class UBorder;
+class UCanvasPanelSlot;
 class UScrollBox;
 class UTextBlock;
-class UVerticalBox;
 
-/** What the panel says about one agent. */
-struct FAgentReport
-{
-	FString Name, Task, Recent, Output;
-
-	/** Builds the report from the saved events, drafts and jobs. */
-	static FAgentReport Make(const FString& Name, const FString& Task,
-		const TArray<TSharedPtr<FJsonValue>>& Events, const TArray<TSharedPtr<FJsonValue>>& Drafts,
-		const TArray<TSharedPtr<FJsonValue>>& Jobs = {});
-};
-
-/** A crosshair, and a side panel for the agent you pressed E on. */
+/** The crosshair, the "press E" prompt, and the side panel for an agent or your inbox. */
 UCLASS()
 class UTaskPanel : public UUserWidget
 {
 	GENERATED_BODY()
 
 public:
-	void Show(const FAgentReport& Report);
+	/** Called with a card button's action, or "close". */
+	TFunction<void(const FString&)> OnAction;
+
+	void Show(const FPanelContent& Content);
 	void Close();
 	void Scroll(float Amount);
 	void SetCrosshair(bool bShow);
+	/** Floats a prompt at a screen position, smaller in the overhead view. */
+	void ShowPrompt(const FString& Name, const FVector2D& At, bool bSmall);
+	void HidePrompt();
 
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
@@ -40,10 +35,10 @@ private:
 	UPROPERTY() TObjectPtr<UBorder> Card;
 	UPROPERTY() TObjectPtr<UScrollBox> Body;
 	UPROPERTY() TObjectPtr<UTextBlock> Crosshair;
-	UPROPERTY() TObjectPtr<UTextBlock> Title;
-	UPROPERTY() TObjectPtr<UTextBlock> Task;
-	UPROPERTY() TObjectPtr<UTextBlock> Recent;
-	UPROPERTY() TObjectPtr<UTextBlock> Output;
-
-	UTextBlock* AddText(UVerticalBox* Box, int32 Size, const FColor& Color, const FString& Text = FString());
+	UPROPERTY() TObjectPtr<UBorder> Prompt;
+	UPROPERTY() TObjectPtr<UTextBlock> PromptKey;
+	UPROPERTY() TObjectPtr<UTextBlock> PromptName;
+	UPROPERTY() TObjectPtr<UCanvasPanelSlot> PromptSlot;
+	FString Shown;
+	FString ShownTitle;
 };

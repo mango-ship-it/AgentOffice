@@ -42,8 +42,14 @@ The agents never talk to the 3D office. They write events, and the office displa
 | Mouse, WASD | Look and fly |
 | Space, Left Shift | Up and down |
 | V | Overhead view |
-| E | Open the panel of the agent you are looking at |
+| E | Talk to the agent you are next to, or open your board or inbox |
 | R | Replay the latest hunt or run (free) |
+
+## Using it
+
+- **Your board** (left side of the hall) opens on first start. Upload a resume (PDF or text), say what you want, and set how many applications to keep ready.
+- **Keep searching** has the agents top up your inbox while the office is open, up to a daily limit. Each application uses your API credit.
+- **Your inbox** lists what is ready. Submit opens the posting's Greenhouse form in a separate Chrome window and fills it in. It never presses the final Submit button. This needs a Mac with Google Chrome and Node 22 or later.
 
 ## Status
 

@@ -1,6 +1,12 @@
 #include "Office/GhostPawn.h"
 
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Camera/CameraComponent.h"
+#include "Data/Jobs.h"
+#include "Data/Settings.h"
+#include "HAL/PlatformProcess.h"
+#include "Pipeline/Filler.h"
+#include "UI/BoardWidget.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -42,7 +48,7 @@ void AGhostPawn::BeginPlay()
 	bOverhead = FParse::Param(FCommandLine::Get(), TEXT("OfficeOverhead"));
 	Blend = bOverhead ? 1.f : 0.f;
 	SetActorLocationAndRotation(Roam, Look);
-	// -OfficePanel=N opens an agent's panel for automated screenshots.
+	// -OfficePanel=N opens a panel for automated screenshots.
 	FParse::Value(FCommandLine::Get(), TEXT("OfficePanel="), Selected);
 }
 
@@ -54,16 +60,71 @@ AOfficeDirector* AGhostPawn::Director() const
 
 void AGhostPawn::Interact(APlayerController& Player)
 {
-	// Flying, you aim with the crosshair; from overhead, with the mouse pointer.
-	FVector Eye = GetActorLocation();
-	FVector Direction = GetActorForwardVector();
-	if (bOverhead && !Player.DeprojectMousePositionToWorld(Eye, Direction))
+	if (Focus == AOfficeDirector::BoardThing)
 	{
+		OpenBoard(Player);
 		return;
 	}
-	const int32 Hit = Director() ? Director()->AgentAt(Eye, Direction) : INDEX_NONE;
 	// E again, or E at nothing, closes the panel.
-	Selected = Hit == Selected ? INDEX_NONE : Hit;
+	Selected = Focus == Selected ? INDEX_NONE : Focus;
+	PanelTime = 0.f;
+}
+
+void AGhostPawn::OpenBoard(APlayerController& Player)
+{
+	if (!Board)
+	{
+		Board = CreateWidget<UBoardWidget>(&Player);
+		TWeakObjectPtr<AGhostPawn> Self(this);
+		Board->OnClose = [Self]()
+		{
+			if (Self.IsValid())
+			{
+				Self->bBoardOpen = false;
+				Self->Board->RemoveFromParent();
+			}
+		};
+	}
+	bBoardOpen = true;
+	Selected = INDEX_NONE;
+	Velocity = FVector::ZeroVector;
+	Board->AddToViewport(1);
+	Board->Open();
+}
+
+void AGhostPawn::Act(const FString& Action)
+{
+	FString Verb = Action, Value;
+	Action.Split(TEXT(":"), &Verb, &Value);
+	if (Verb == TEXT("close"))
+	{
+		Selected = INDEX_NONE;
+	}
+	else if (Verb == TEXT("url") && Value.StartsWith(TEXT("https://")))
+	{
+		FPlatformProcess::LaunchURL(*Value, nullptr, nullptr);
+	}
+	else if (Verb == TEXT("open"))
+	{
+		FPlatformProcess::LaunchFileInDefaultExternalApplication(*Value);
+	}
+	else if (Verb == TEXT("fill"))
+	{
+		const FString Message = FFiller::Start(Value);
+		if (const TSharedPtr<FJsonObject> Job = Jobs::Find(Value))
+		{
+			Job->SetStringField(TEXT("fill_note"), Message);
+			Jobs::Put(Job.ToSharedRef());
+		}
+	}
+	else if (Verb == TEXT("done"))
+	{
+		Jobs::SetStatus(Value, TEXT("submitted"));
+	}
+	else if (Verb == TEXT("skip"))
+	{
+		Jobs::SetStatus(Value, TEXT("skipped"));
+	}
 	PanelTime = 0.f;
 }
 
@@ -72,9 +133,17 @@ void AGhostPawn::UpdatePanel(APlayerController& Player, float DeltaSeconds)
 	if (!Panel)
 	{
 		Panel = CreateWidget<UTaskPanel>(&Player);
+		TWeakObjectPtr<AGhostPawn> Self(this);
+		Panel->OnAction = [Self](const FString& Action)
+		{
+			if (Self.IsValid())
+			{
+				Self->Act(Action);
+			}
+		};
 		Panel->AddToViewport();
 	}
-	Panel->SetCrosshair(!bOverhead && Blend == 0.f);
+	Panel->SetCrosshair(!bOverhead && Blend == 0.f && Selected == INDEX_NONE && !bBoardOpen);
 	if (Selected == INDEX_NONE || !Director())
 	{
 		Panel->Close();
@@ -89,6 +158,61 @@ void AGhostPawn::UpdatePanel(APlayerController& Player, float DeltaSeconds)
 	const float Wheel = (Player.WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1.f : 0.f)
 		- (Player.WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1.f : 0.f);
 	Panel->Scroll(Wheel * 60.f);
+}
+
+void AGhostPawn::UpdateFocus(APlayerController& Player)
+{
+	AOfficeDirector* Office = Director();
+	if (!Office || !Panel)
+	{
+		return;
+	}
+	Focus = INDEX_NONE;
+	if (!bBoardOpen && Blend == 0.f)
+	{
+		Focus = Office->Nearby(GetActorLocation(), GetActorForwardVector());
+	}
+	else if (!bBoardOpen && Blend == 1.f)
+	{
+		FVector Eye, Direction;
+		if (Player.DeprojectMousePositionToWorld(Eye, Direction))
+		{
+			Focus = Office->Hovered(Eye, Direction);
+		}
+	}
+	Office->Highlight(Focus);
+	FVector2D At;
+	if (Focus != INDEX_NONE && Focus != Selected
+		&& UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(&Player, Office->PromptSpot(Focus), At, false))
+	{
+		Panel->ShowPrompt(Office->PromptText(Focus), At, bOverhead);
+	}
+	else
+	{
+		Panel->HidePrompt();
+	}
+}
+
+void AGhostPawn::UpdatePointer(APlayerController& Player)
+{
+	// A pointer from above, and whenever there are buttons to press.
+	const bool bWanted = bOverhead || bBoardOpen || Selected != INDEX_NONE;
+	if (bWanted == bPointer)
+	{
+		return;
+	}
+	bPointer = bWanted;
+	Player.bShowMouseCursor = bWanted;
+	if (bWanted)
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Player.SetInputMode(Mode);
+	}
+	else
+	{
+		Player.SetInputMode(FInputModeGameOnly());
+	}
 }
 
 void AGhostPawn::Place(float DeltaSeconds)
@@ -110,10 +234,20 @@ void AGhostPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	APlayerController* Player = Cast<APlayerController>(GetController());
+	if (Player && !bAskedBoard)
+	{
+		bAskedBoard = true;
+		const bool bShot = FCString::Strstr(FCommandLine::Get(), TEXT("OfficeShots=")) != nullptr;
+		if (FParse::Param(FCommandLine::Get(), TEXT("OfficeBoard")) || (!bShot && !FSettings::Load().bSetUp))
+		{
+			OpenBoard(*Player);
+		}
+	}
 	// Automated screenshots keep the camera still, whatever the mouse is doing.
 	if (Player)
 	{
 		UpdatePanel(*Player, DeltaSeconds);
+		UpdateFocus(*Player);
 	}
 	FString Shots;
 	if (!Player || FParse::Value(FCommandLine::Get(), TEXT("OfficeShots="), Shots))
@@ -122,22 +256,18 @@ void AGhostPawn::Tick(float DeltaSeconds)
 		return;
 	}
 
+	UpdatePointer(*Player);
+	// While the board is open the keys are for typing.
+	if (bBoardOpen)
+	{
+		Place(DeltaSeconds);
+		return;
+	}
 	if (Player->WasInputKeyJustPressed(EKeys::V))
 	{
 		bOverhead = !bOverhead;
 		Velocity = FVector::ZeroVector;
-		// A pointer to aim with from above.
-		Player->bShowMouseCursor = bOverhead;
-		if (bOverhead)
-		{
-			FInputModeGameAndUI Mode;
-			Mode.SetHideCursorDuringCapture(false);
-			Player->SetInputMode(Mode);
-		}
-		else
-		{
-			Player->SetInputMode(FInputModeGameOnly());
-		}
+		Selected = INDEX_NONE;
 	}
 	if (Player->WasInputKeyJustPressed(EKeys::E) && (Blend == 0.f || Blend == 1.f))
 	{
@@ -155,6 +285,11 @@ void AGhostPawn::Tick(float DeltaSeconds)
 	Player->GetInputMouseDelta(MouseX, MouseY);
 	if (!bOverhead && Blend == 0.f)
 	{
+		// The mouse steers only while no panel wants it.
+		if (Selected != INDEX_NONE)
+		{
+			MouseX = MouseY = 0.f;
+		}
 		Look.Yaw += MouseX * 1.6f;
 		Look.Pitch = FMath::Clamp(Look.Pitch + MouseY * 1.6f, -80.f, 80.f);
 		Smoothed = FMath::RInterpTo(Smoothed, Look, DeltaSeconds, 22.f);

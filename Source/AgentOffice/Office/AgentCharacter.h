@@ -23,6 +23,8 @@ public:
 	AAgentCharacter();
 
 	void Dress(EAgentLook Look);
+	/** Glows while you are close enough to talk, or hovering from above. */
+	void SetGlow(UMaterialInterface* Glow);
 	void WalkTo(const FVector& Target);
 	bool IsWalking() const { return WalkTime < WalkDuration; }
 	EAgentMood GetMood() const { return Mood; }

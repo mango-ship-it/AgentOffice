@@ -8,6 +8,8 @@ struct FLlmRequest
 	FString Model;
 	FString System;
 	FString Prompt;
+	/** A PDF to read alongside the prompt, base64 encoded. */
+	FString PdfBase64;
 	/** JSON schema the reply must match. Empty for plain text. */
 	FString Schema;
 	FString Effort = TEXT("low");
