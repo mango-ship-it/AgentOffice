@@ -1,5 +1,6 @@
 #include "Agents/ResumeImporter.h"
 
+#include "AgentOffice.h"
 #include "Agents/AgentBase.h"
 #include "Async/Async.h"
 #include "Data/EventLog.h"
@@ -121,15 +122,14 @@ void FResumeImporter::ChooseAndImport(TFunction<void(const FString&)> OnDone)
 	// The chooser blocks until you pick, so it runs off the game thread.
 	Async(EAsyncExecution::Thread, [OnDone]()
 	{
-		int32 Code = 1;
-		FString Out, Errors;
-		FPlatformProcess::ExecProcess(TEXT("/usr/bin/osascript"),
-			TEXT("-e \"POSIX path of (choose file of type {\\\"pdf\\\",\\\"txt\\\",\\\"md\\\"} with prompt \\\"Choose your resume\\\")\""),
-			&Code, &Out, &Errors);
+		FString Out;
+		// "activate" brings the chooser in front of the game window.
+		const bool bPicked = RunScript(TEXT("activate\nPOSIX path of (choose file of type {\"pdf\", \"txt\", \"md\"} ")
+			TEXT("with prompt \"Choose your resume\")\n"), Out);
 		const FString Path = Out.TrimStartAndEnd();
-		AsyncTask(ENamedThreads::GameThread, [OnDone, Path, Code]()
+		AsyncTask(ENamedThreads::GameThread, [OnDone, Path, bPicked]()
 		{
-			if (Code != 0 || Path.IsEmpty())
+			if (!bPicked || Path.IsEmpty())
 			{
 				OnDone(TEXT("No file chosen."));
 				return;
@@ -137,6 +137,24 @@ void FResumeImporter::ChooseAndImport(TFunction<void(const FString&)> OnDone)
 			Import(Path, OnDone);
 		});
 	});
+}
+
+bool FResumeImporter::RunScript(const FString& Script, FString& Out)
+{
+	const FString File = FPaths::Combine(FEventLog::DataDir(), TEXT("choose.applescript"));
+	if (!FFileHelper::SaveStringToFile(Script, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+	{
+		return false;
+	}
+	int32 Code = 1;
+	FString Errors;
+	FPlatformProcess::ExecProcess(TEXT("/usr/bin/osascript"), *FString::Printf(TEXT("\"%s\""), *File), &Code, &Out, &Errors);
+	// Cancelling is not worth a warning.
+	if (Code != 0 && !Errors.Contains(TEXT("-128")))
+	{
+		UE_LOG(LogAgentOffice, Warning, TEXT("AppleScript failed: %s"), *Errors);
+	}
+	return Code == 0;
 }
 
 FString FResumeImporter::Summary()

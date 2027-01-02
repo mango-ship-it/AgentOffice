@@ -191,3 +191,12 @@
 - Problem and how it was fixed: Colour names in PanelContent clashed when the files were compiled together, which the test copy missed; renamed them.
 - What I learned (in my own words):
 - Commit: "Fix colour name clash in the panel code"
+
+## 2027-01-01: resume upload fix
+- Goal: Make "Upload resume" open a file chooser.
+- What I did: Found that upload did not work.
+- What Claude Code did: Passed the AppleScript as a file, brought the chooser to the front and added a test. All five tests pass in the real project.
+- Problem and how it was fixed: The engine splits arguments on spaces, which broke the nested quotes in the chooser command.
+- Not checked yet: choosing a real file in Play.
+- What I learned (in my own words):
+- Commit: "Fix the resume file chooser"
