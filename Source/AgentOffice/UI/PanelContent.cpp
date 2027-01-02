@@ -5,10 +5,10 @@
 
 namespace
 {
-	const FColor Green(0, 110, 55);
-	const FColor Orange(170, 85, 0);
-	const FColor Red(150, 20, 50);
-	const FColor Blue(45, 80, 160);
+	const FColor BadgeGreen(0, 110, 55);
+	const FColor BadgeOrange(170, 85, 0);
+	const FColor BadgeRed(150, 20, 50);
+	const FColor BadgeBlue(45, 80, 160);
 	constexpr int32 MaxCards = 10;
 
 	FString Short(const FString& Text, int32 Length)
@@ -21,10 +21,10 @@ namespace
 	{
 		struct FLook { const TCHAR* Status; const TCHAR* Label; FColor Color; };
 		const FLook Looks[] = {
-			{ TEXT("new"), TEXT("WAITING"), Blue }, { TEXT("pass"), TEXT("READY"), Green },
-			{ TEXT("flagged"), TEXT("CHECK IT"), Orange }, { TEXT("send_back"), TEXT("SENT BACK"), Orange },
-			{ TEXT("filled"), TEXT("FILLED, SUBMIT IT"), Blue }, { TEXT("submitted"), TEXT("SUBMITTED"), Green },
-			{ TEXT("skipped"), TEXT("SKIPPED"), FColor(120, 110, 130) }, { TEXT("error"), TEXT("FAILED"), Red } };
+			{ TEXT("new"), TEXT("WAITING"), BadgeBlue }, { TEXT("pass"), TEXT("READY"), BadgeGreen },
+			{ TEXT("flagged"), TEXT("CHECK IT"), BadgeOrange }, { TEXT("send_back"), TEXT("SENT BACK"), BadgeOrange },
+			{ TEXT("filled"), TEXT("FILLED, SUBMIT IT"), BadgeBlue }, { TEXT("submitted"), TEXT("SUBMITTED"), BadgeGreen },
+			{ TEXT("skipped"), TEXT("SKIPPED"), FColor(120, 110, 130) }, { TEXT("error"), TEXT("FAILED"), BadgeRed } };
 		for (const FLook& Look : Looks)
 		{
 			if (Status == Look.Status)

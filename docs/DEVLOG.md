@@ -183,3 +183,11 @@
 - Screenshot or clip: ![Prompt](media/prompt.png) ![Board](media/board.png) ![Inbox](media/inbox.png)
 - Next step: Try it in Play with my own resume, then fix what feels off. Sound and notifications are still to do.
 - Commit: "Add walk-up controls, bulletin board, inbox and form filling"
+
+## 2027-01-01: build fix
+- Goal: Build the real project after quitting the editor.
+- What I did: Quit the editor.
+- What Claude Code did: Built it and ran the four tests, which pass.
+- Problem and how it was fixed: Colour names in PanelContent clashed when the files were compiled together, which the test copy missed; renamed them.
+- What I learned (in my own words):
+- Commit: "Fix colour name clash in the panel code"
