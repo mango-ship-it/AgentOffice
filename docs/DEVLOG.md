@@ -161,3 +161,14 @@
 - Code to start from: Source/AgentOffice (Agents, Pipeline, Office, UI). Quit the editor before building. `AgentOffice.Hunt` costs money; R replays for free.
 - What I learned (in my own words):
 - Commit: "Log project status and next step"
+
+## 2027-01-01: KayKit character models
+- Goal: Swap the box-built characters for a model pack with real animations.
+- What I did: Chose model packs, approved the KayKit download and quit the editor for the build.
+- What Claude Code did: Imported four characters from the free KayKit Adventurers 2.0 pack (CC0, Kay Lousberg, kaylousberg.com) into Content/Office/KayKit, rebuilt AgentCharacter around them with idle, nap, typing, walking and happy animations, and added the monocle, glasses, shadow face, coat and hat on top. All four tests pass; checked with screenshots and a replay.
+- Problem and how it was fixed: The imported materials were not marked for skeletal meshes, so the models showed no colour; they now use a project material (M_KayKit). The monocle and glasses sat below the eyes and were raised.
+- Not checked yet: how the animations feel in Play, and a packaged build.
+- What I learned (in my own words):
+- Screenshot or clip: ![Tailor](media/kaykit-tailor.png) ![Office](media/kaykit-office.png)
+- Next step: Try it in Play (R replays for free), then sound and office detail.
+- Commit: "Use KayKit models and animations for the agents"

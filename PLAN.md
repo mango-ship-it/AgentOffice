@@ -41,7 +41,7 @@ The agents never talk to the 3D app directly: they write events, and the office 
 | Model | The user’s own API key, or Ollama locally | You don’t pay for other people’s usage |
 | Storage | JSON files on the user’s computer | Simple to read and debug |
 | Interface | UMG, with a little Blueprint | Panels and speech bubbles |
-| Art | Kenney or Quaternius low-poly packs | Free and consistent |
+| Art | KayKit Adventurers (CC0) characters | Free and consistent |
 | Forms (later) | A separate browser-automation helper | Unreal isn’t built to drive a browser |
 
 ## The agents and the Inspector
@@ -172,7 +172,7 @@ The full app takes winter break plus spring semester, and each phase ends with s
 
 ### March: cute office
 
-- [ ] Add character models and animations
+- [x] Add character models and animations
 - [ ] Add sound and more detail to the offices
 - [ ] Add notifications when an application is ready
 
