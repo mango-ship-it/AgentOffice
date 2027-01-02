@@ -176,6 +176,10 @@ The full app takes winter break plus spring semester, and each phase ends with s
 - [ ] Add sound and more detail to the offices
 - [ ] Add notifications when an application is ready
 
+### First next session: the Inspector fills applications with Chrome
+
+- [ ] After you press Submit in your inbox, the Claude Inspector agent opens Google Chrome, controls it and fills out the application in the background with your info and resume. You then press Submit application in Chrome.
+
 ### Walk-up controls, board and inbox (asked for in January)
 
 - [x] Glow and "press E" prompt when close, smaller on hover from overhead

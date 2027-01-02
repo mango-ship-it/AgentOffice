@@ -200,3 +200,12 @@
 - Not checked yet: choosing a real file in Play.
 - What I learned (in my own words):
 - Commit: "Fix the resume file chooser"
+
+## 2027-01-01: paused, where we are
+- Goal: Put a pin in it and record the next step.
+- Done: KayKit characters, glow and "press E" prompt, card panels, bulletin board with resume upload, automatic top-up, inbox and a first form filler. All five tests pass.
+- Not checked yet: clicking through in Play, choosing a real resume and reading a PDF, automatic top-up with live model calls, and a real Greenhouse form.
+- Next step, first thing next session: after I press Submit, the Claude Inspector agent opens Google Chrome and controls it, filling out the application in the background with my info and resume. Then I press Submit application in Chrome.
+- Where it starts from: Tools/filler/fill.mjs and Pipeline/Filler.cpp. Today a fixed script (no model) fills Greenhouse forms only and brings the Chrome window to the front. Still needed: the Inspector (Claude) deciding what goes in each field, working in the background, and never pressing the final button.
+- What I learned (in my own words):
+- Commit: "Record the next step: Inspector fills applications in Chrome"
